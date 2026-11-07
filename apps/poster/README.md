@@ -51,7 +51,7 @@ see the changes. This uses Node’s built-in watch mode (directory watching on
 macOS and Windows), with no extra dependencies. Stop it with Ctrl-C.
 
 
-Open `http://127.0.0.1:3000/?n=6&level=e1`. The vanilla HTML/CSS/JS page
+Open `http://127.0.0.1:3000/poster?n=6&level=e1`. The vanilla HTML/CSS/JS page
 accepts `n=2`–`10` **columns** (default 6) and `level` (default `e1`). Rows
 are computed from the A4 portrait area and the actual rendered reading heights.
 All selected kanji are split across as many pages as needed, in source order.
@@ -129,3 +129,16 @@ KanjiVG attribution and licence links appear below the on-screen preview; printe
 sheets contain only the grid. The grid reserves 1 mm inside the printable area
 to avoid clipping the outer border. Training print documents request a 297 × 210 mm
 landscape page; browser or printer presets can override the requested paper settings.
+
+
+## Custom writing sheets
+
+Open `/custom-sheet` (linked from `/poster`) and enter one `KANJI [WORD] SENTENCE`
+per line. Two fields use everything after the kanji as the heading; three or more
+ignore the second field and use the remaining text as the sentence. Blank
+lines are ignored; input order and repeated kanji are preserved. Generate sheets,
+then print on landscape A4 at 100%. Headings sit above the same numbered model,
+tracing model and square practice grid used by the poster training view. Compact headings are measured at print size on each page; the tallest sentence
+sets the heading height, leaving room for as many complete practice squares as fit.
+Unsupported kanji and headings too long to fit show an error before printing.
+The old `/` URL redirects to `/poster`, preserving query settings.

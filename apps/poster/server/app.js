@@ -7,7 +7,10 @@ import { kanjiCard } from './cards.js';
 const assets = new Map([
   ['/fonts/KleeOne-SemiBold.ttf', ['fonts/KleeOne-SemiBold.ttf', 'font/ttf']],
   ['/fonts/OFL-KleeOne.txt', ['fonts/OFL-KleeOne.txt', 'text/plain']],
-  ['/', ['index.html', 'text/html']],
+  ['/poster', ['index.html', 'text/html']],
+  ['/custom-sheet', ['custom-sheet.html', 'text/html']],
+  ['/custom-sheet.js', ['custom-sheet.js', 'text/javascript']],
+  ['/custom-sheet-input.js', ['custom-sheet-input.js', 'text/javascript']],
   ['/training.js', ['training.js', 'text/javascript']],
   ['/training-layout.js', ['training-layout.js', 'text/javascript']],
   ['/app.js', ['app.js', 'text/javascript']],
@@ -49,6 +52,10 @@ export function createApp(entries) {
         if (!levels.some(item => item.id === level)) return json(400, { error: 'Unknown level', allowed: levels.map(item => item.id) });
         const data = selectKanji(entries, level);
         return json(200, { data, meta: { level, total: data.length } });
+      }
+      if (url.pathname === '/') {
+        response.writeHead(302, { Location: `/poster${url.search}` });
+        return response.end();
       }
       const asset = assets.get(url.pathname);
       if (!asset) return json(404, { error: 'Not found' });

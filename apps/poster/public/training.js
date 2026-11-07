@@ -35,8 +35,9 @@ function model(data, character, numbered = false) {
   });
   return svg;
 }
-async function sheets(characters, layout) {
+export async function sheets(characters, layout, headings = []) {
   const data = await Promise.all(characters.map(strokes));
+  if (headings.length) await document.fonts.ready;
   const result = document.createDocumentFragment();
   const count = Math.ceil(characters.length / layout.columns);
   for (let page = 0; page < count; page++) {
@@ -45,6 +46,14 @@ async function sheets(characters, layout) {
     const grid = make('div', 'practice-grid');
     for (let index = page * layout.columns; index < (page + 1) * layout.columns; index++) {
       const column = make('div', 'practice-column');
+      if (headings.length) {
+        const heading = make('div', 'practice-heading');
+        heading.lang = 'ja';
+        if (headings[index]) {
+          heading.append(make('div', 'practice-sentence', headings[index].sentence));
+        }
+        column.append(heading);
+      }
       if (index < characters.length) {
         const reference = make('div', 'practice-square tracing numbered-model');
         reference.append(model(data[index], characters[index], true));
@@ -54,10 +63,32 @@ async function sheets(characters, layout) {
         column.append(trace);
       }
       const blanks = index < characters.length ? layout.blanks : layout.rows;
-      for (let row = 0; row < blanks; row++) column.append(make('div', 'practice-square'));
+      for (let row = 0; row < (headings.length ? 0 : blanks); row++) column.append(make('div', 'practice-square'));
       grid.append(column);
     }
     sheet.append(grid);
+    if (headings.length) {
+      // Measure natural text at print size before applying preview scaling.
+      sheet.style.position = 'absolute';
+      sheet.style.visibility = 'hidden';
+      document.body.append(sheet);
+      try {
+        const pixelsPerMm = grid.getBoundingClientRect().width / 276;
+        const labels = [...grid.querySelectorAll('.practice-heading')];
+        const height = Math.ceil(Math.max(...labels.map(label => label.getBoundingClientRect().height)) / pixelsPerMm * 10) / 10;
+        const rows = trainingLayout(new URLSearchParams({ n: layout.columns }), height).rows;
+        if (rows < 2) throw new Error('A heading is too long to fit. Shorten the sentence or reduce kanji per sheet.');
+        labels.forEach(label => { label.style.height = `${height}mm`; });
+        [...grid.children].forEach((column, index) => {
+          const models = page * layout.columns + index < characters.length ? 2 : 0;
+          for (let row = models; row < rows; row++) column.append(make('div', 'practice-square'));
+        });
+      } finally {
+        sheet.remove();
+        sheet.style.removeProperty('position');
+        sheet.style.removeProperty('visibility');
+      }
+    }
     const preview = make('div', 'training-sheet-preview');
     preview.append(sheet);
     result.append(preview);

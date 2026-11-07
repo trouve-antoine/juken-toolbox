@@ -81,3 +81,15 @@ test('every reading has an example and every card has numbered stroke paths', as
   assert.ok(card.readings.find(r => r.text === 'なの').examples.some(e => e.word === '七日' && e.reading === 'なのか'));
   assert.equal((await fetch(`${base}/api/v1/kanji/unknown`)).status, 404);
 });
+
+
+test('sister pages are served and legacy poster URLs retain their settings', async () => {
+  const response = await fetch(`${base}/?mode=training&n=8`, { redirect: 'manual' });
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('location'), '/poster?mode=training&n=8');
+  assert.match(await (await fetch(`${base}/poster`)).text(), /Kanji poster/);
+  assert.match(await (await fetch(`${base}/custom-sheet`)).text(), /custom-sheet.js/);
+  for (const asset of ['custom-sheet.js', 'custom-sheet-input.js']) {
+    assert.equal((await fetch(`${base}/${asset}`)).status, 200);
+  }
+});
