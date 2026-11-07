@@ -1,3 +1,10 @@
+@font-face {
+  font-family: 'Klee One';
+  src: url('/fonts/KleeOne-SemiBold.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
 :root { color-scheme: light; font-family: system-ui, sans-serif; color: var(--ink); background: var(--canvas); }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -24,7 +31,7 @@ button:disabled { opacity: .45; cursor: default; }
 .sheet-header > span { font-size: 9pt; padding-top: 2mm; }
 .grid { height: 255mm; border-left: .2mm solid var(--grid-line); display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
 .tile { background: var(--tile-bg, white); color: var(--tile-ink, var(--poster-ink)); min-width: 0; padding: 2mm 1mm; border-right: .2mm solid var(--grid-line); border-bottom: .2mm solid var(--grid-line); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1.5mm; }
-.character { flex: none; height: calc(var(--kanji-size) * 1.15); font-family: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif; font-size: var(--kanji-size); font-weight: 500; line-height: 1.15; }
+.character { flex: none; height: calc(var(--kanji-size) * 1.15); font-family: 'Klee One', 'Hiragino Mincho ProN', 'Yu Mincho', serif; font-size: var(--kanji-size); font-weight: 600; line-height: 1.15; }
 .readings { width: 100%; text-align: center; color: var(--reading-ink); font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif; font-size: max(6pt, calc(var(--reading-size) * .85)); line-height: 1.5; overflow-wrap: anywhere; }
 .reading { display: inline-block; }
 .special-reading { color: var(--reading-ink); font-size: max(6pt, .8em); }

@@ -100,6 +100,17 @@ Run backend/data checks with `npm test`.
 
 All commands above run from the repository root.
 
+## Poster font
+
+Poster characters use the bundled Klee One SemiBold handwriting font, including
+its handwritten forms of 令 and 冷. Both themes use the same font; the existing
+font-ready layout measurement also waits for it before printing.
+Klee One is a handwriting font, not a guarantee of exact textbook letterforms.
+Source: https://github.com/google/fonts/tree/main/ofl/kleeone
+Copyright 2020 The Klee Project Authors; SIL Open Font License 1.1, included in
+`public/fonts/OFL-KleeOne.txt`. The font is served locally, without a third-party
+font service or a required system installation.
+
 ## Writing practice sheets
 
 Choose **Training sheet** in the sticky toolbar, set **Kanji per sheet** (5–10), settings apply automatically. Check kanji in the poster grid, or select

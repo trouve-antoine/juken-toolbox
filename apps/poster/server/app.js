@@ -5,6 +5,8 @@ import { themes } from '../public/themes.js';
 import { kanjiCard } from './cards.js';
 
 const assets = new Map([
+  ['/fonts/KleeOne-SemiBold.ttf', ['fonts/KleeOne-SemiBold.ttf', 'font/ttf']],
+  ['/fonts/OFL-KleeOne.txt', ['fonts/OFL-KleeOne.txt', 'text/plain']],
   ['/', ['index.html', 'text/html']],
   ['/training.js', ['training.js', 'text/javascript']],
   ['/training-layout.js', ['training-layout.js', 'text/javascript']],
@@ -51,7 +53,7 @@ export function createApp(entries) {
       const asset = assets.get(url.pathname);
       if (!asset) return json(404, { error: 'Not found' });
       const body = await readFile(new URL(`../public/${asset[0]}`, import.meta.url));
-      response.writeHead(200, { 'Content-Type': `${asset[1]}; charset=utf-8` });
+      response.writeHead(200, { 'Content-Type': asset[1].startsWith('text/') ? `${asset[1]}; charset=utf-8` : asset[1] });
       response.end(body);
     } catch (error) {
       console.error(error);
