@@ -1,14 +1,22 @@
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { levels, selectKanji } from './kanji.js';
 import { themes } from '../public/themes.js';
 import { kanjiCard } from './cards.js';
+
+const quizDirectory = fileURLToPath(new URL('../../../datasets/japanese/kanji-word-quizzes/', import.meta.url));
 
 const assets = new Map([
   ['/fonts/KleeOne-SemiBold.ttf', ['fonts/KleeOne-SemiBold.ttf', 'font/ttf']],
   ['/fonts/OFL-KleeOne.txt', ['fonts/OFL-KleeOne.txt', 'text/plain']],
   ['/poster', ['index.html', 'text/html']],
   ['/custom-sheet', ['custom-sheet.html', 'text/html']],
+  ['/kanji-word-quizz', ['kanji-word-quizz.html', 'text/html']],
+  ['/kanji-word-quizz.js', ['kanji-word-quizz.js', 'text/javascript']],
+  ['/kanji-word-quizz.css', ['kanji-word-quizz.css', 'text/css']],
   ['/custom-sheet.js', ['custom-sheet.js', 'text/javascript']],
   ['/custom-sheet-input.js', ['custom-sheet-input.js', 'text/javascript']],
   ['/training.js', ['training.js', 'text/javascript']],
@@ -16,6 +24,7 @@ const assets = new Map([
   ['/app.js', ['app.js', 'text/javascript']],
   ['/readings.js', ['readings.js', 'text/javascript']],
   ['/card.js', ['card.js', 'text/javascript']],
+  ['/stroke-diagram.js', ['stroke-diagram.js', 'text/javascript']],
   ['/card.css', ['card.css', 'text/css']],
   ['/style.css', ['style.css', 'text/css']],
   ['/themes.js', ['themes.js', 'text/javascript']],
@@ -34,6 +43,20 @@ export function createApp(entries) {
         return json(405, { error: 'Method not allowed' });
       }
       const url = new URL(request.url, 'http://localhost');
+      if (url.pathname === '/api/v1/kanji-word-quizzes') {
+        const files = (await readdir(quizDirectory, { withFileTypes: true }))
+          .filter(file => file.isFile() && file.name.endsWith('.md'))
+          .map(file => file.name)
+          .sort();
+        const name = url.searchParams.get('name');
+        if (name === null) return json(200, { data: files });
+        if (!files.includes(name)) return json(404, { error: 'Quiz file not found' });
+        const body = await readFile(join(quizDirectory, name), {
+          flag: constants.O_RDONLY | constants.O_NOFOLLOW,
+        });
+        response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return response.end(body);
+      }
       if (url.pathname.startsWith('/api/v1/kanji/')) {
         let character;
         try { character = decodeURIComponent(url.pathname.slice('/api/v1/kanji/'.length)); }

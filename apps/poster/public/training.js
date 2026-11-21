@@ -7,7 +7,7 @@ const make = (tag, className, text) => {
   return node;
 };
 const cache = new Map();
-async function strokes(character) {
+export async function strokes(character) {
   if (!cache.has(character)) cache.set(character, fetch(`/api/v1/kanji/${encodeURIComponent(character)}`)
     .then(async response => {
       if (!response.ok) throw new Error(`Could not load strokes for ${character}. Change the selection to retry.`);
