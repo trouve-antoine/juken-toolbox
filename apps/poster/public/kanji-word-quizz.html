@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanji word quiz · Juken</title>
+  <link rel="stylesheet" href="/card.css">
+  <link rel="stylesheet" href="/kanji-word-quizz.css">
+  <script type="module" src="/kanji-word-quizz.js"></script>
+</head>
+<body>
+  <header>
+    <nav aria-label="Pages">
+      <a href="/poster">Poster</a> · <a href="/custom-sheet">Custom sheet</a> ·
+      <a href="/kanji-word-quizz" aria-current="page">Kanji word quiz</a>
+    </nav>
+    <h1>Kanji word quiz</h1>
+  </header>
+  <main>
+    <form id="quiz-input">
+      <div class="quiz-presets">
+        <label for="quiz-preset">Default quiz file</label>
+        <select id="quiz-preset" disabled>
+          <option value="">Select a file</option>
+        </select>
+        <p id="quiz-preset-status" role="status"></p>
+      </div>
+      <label for="quiz-text">Paste your text</label>
+      <p id="quiz-format">Use <code>#</code> for titles and <code>##</code> for sections. Enter one word per line, with a space before the readings and <span lang="ja">・</span> between each kanji’s reading.</p>
+      <div class="quiz-editor">
+        <div class="line-gutter" aria-hidden="true"><div id="quiz-line-numbers">1</div></div>
+        <div class="quiz-editor-text">
+          <div id="quiz-text-size" aria-hidden="true"></div>
+          <textarea id="quiz-text" rows="9" wrap="off" required aria-describedby="quiz-format" placeholder="# Title&#10;&#10;## Section&#10;&#10;壱万円　いち・まん・えん"></textarea>
+        </div>
+      </div>
+      <p id="quiz-error" role="alert"></p>
+      <button type="submit">Start quiz</button>
+    </form>
+    <section id="quiz" hidden aria-label="Quiz card">
+      <div class="card">
+        <p id="quiz-position" role="status"></p>
+        <h2 id="quiz-title" tabindex="-1"></h2>
+        <p id="quiz-section"></p>
+        <div id="quiz-readings" lang="ja"></div>
+        <button type="button" id="quiz-answer">Answer</button>
+      </div>
+      <div class="controls">
+        <button type="button" id="quiz-previous">Previous</button>
+        <button type="button" id="quiz-random">Random</button>
+        <button type="button" id="quiz-next">Next</button>
+        <button type="button" id="quiz-edit">Edit text</button>
+      </div>
+      <p class="credit">Stroke diagrams from <a href="https://kanjivg.tagaini.net/">KanjiVG</a> © Ulrich Apel · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p>
+    </section>
+  </main>
+</body>
+</html>
