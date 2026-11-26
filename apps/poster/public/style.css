@@ -152,3 +152,97 @@ nav a { color: var(--accent); font-size: 13px; }
 .custom-input button { justify-self: start; }
 .practice-heading { padding: 1mm; overflow-wrap: anywhere; font: 9pt/1.3 'Klee One', serif; border: .2mm solid #888; border-bottom: 0; }
 .practice-sentence { white-space: pre-wrap; }
+
+.study-modes {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin-left: 6px;
+  padding: 3px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--control-bg);
+}
+.study-modes a { padding: 4px 9px; border-radius: 999px; text-align: center; text-decoration: none; white-space: nowrap; }
+.study-modes a[aria-current="page"] { background: var(--accent); color: white; }
+.word-training-sheet {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: 187mm;
+  gap: 2mm;
+}
+.word-practice-block { min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.word-practice-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 2mm; padding: 1mm; border: .2mm solid #888; border-bottom: 0; font-size: 15pt; overflow-wrap: anywhere; }
+.word-practice-heading span { color: #555; font-size: 12pt; }
+.word-practice-boxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  direction: rtl;
+  border-top: .2mm solid #888;
+  border-right: .2mm solid #888;
+}
+.word-practice-box {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: repeat(var(--word-length), minmax(0, 1fr));
+  border-left: .2mm solid #888;
+  border-bottom: .2mm solid #888;
+}
+.word-practice-slot { display: grid; place-items: center; min-height: 0; direction: ltr; }
+.word-practice-slot + .word-practice-slot { border-top: .2mm dashed #c9c9c9; }
+.word-practice-slot > svg, .word-practice-slot > .practice-glyph {
+  width: min(18mm, 100%);
+  height: min(18mm, 100%);
+}
+.word-practice-box .practice-glyph { display: grid; place-items: center; color: #bbb; font: 600 min(14mm, calc(35mm / var(--word-length)))/1 'Klee One', serif; }
+.word-practice-box.ink-model svg { stroke: #111; }
+.word-practice-box.ink-model .practice-glyph { color: #111; }
+
+.word-mode :is(#level-control, #columns-control, .reading-controls),
+.quiz-mode :is(#level-control, #word-file-control, #columns-control, .reading-controls, #print-hint) { display: none; }
+.word-mode #pages { padding-bottom: 24px; }
+#word-cards, .poster-quiz { max-width: 1084px; margin: 0 auto 24px; padding: 0 16px; }
+#word-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.word-card { position: relative; padding: 10px 8px; text-align: center; cursor: pointer; border: 1px solid var(--control-border); border-radius: 5px; background: var(--control-bg); }
+.word-card:has(:checked) { border-color: var(--accent); }
+.word-card input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.word-glyph { font: 600 1.5rem/1.3 'Klee One', serif; overflow-wrap: anywhere; }
+.word-reading { color: var(--muted); overflow-wrap: anywhere; }
+.word-sheet { --columns: 4; --rows: 9; --reading-size: 11pt; }
+.word-sheet .tile { justify-content: center; text-align: center; }
+#word-editor { width: min(40rem, 94vw); padding: 20px; border: 1px solid var(--control-border); border-radius: 8px; background: var(--canvas); color: inherit; }
+#word-editor::backdrop { background: #0006; }
+#word-editor-form { display: grid; align-items: start; }
+#word-editor-form :is(h2, p) { margin: 0; }
+#word-format { font-size: 13px; color: var(--muted); }
+#word-text { width: 100%; padding: 10px; resize: vertical; font: 1rem/1.5 monospace; }
+#word-error { color: #a02822; }
+#word-error:empty { display: none; }
+.poster-quiz .card { background: var(--control-bg); border: 1px solid var(--control-border); border-radius: 8px; padding: 20px; }
+.poster-quiz .card > p, .poster-quiz h2 { margin: 0; overflow-wrap: anywhere; }
+.poster-quiz #quiz-readings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(5rem, (100% - (var(--reading-count) - 1) * .65rem) / var(--reading-count))), 1fr)); gap: .65rem; margin: 1rem 0; }
+.poster-quiz #quiz-readings > div { display: grid; grid-template-rows: subgrid; grid-row: span 2; min-width: 0; }
+.poster-quiz #quiz-readings button { height: auto; min-height: 39px; overflow-wrap: anywhere; }
+.poster-quiz .diagram { width: min(100%, 220px); aspect-ratio: 1; justify-self: center; display: grid; place-items: center; font: 600 clamp(2rem, 9vw, 7rem)/1 'Klee One', serif; }
+.poster-quiz .diagram[hidden] { display: block !important; visibility: hidden; }
+.poster-quiz .diagram svg { width: 100%; height: 100%; }
+.poster-quiz .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.poster-quiz .random-option { display: flex; align-items: center; }
+.poster-quiz .random-option input { width: 16px; height: 16px; }
+.poster-quiz .credit { font-size: 12px; color: var(--muted); }
+.print-document :is(#word-cards, #quiz, #selection-tools) { display: none !important; }
+@media (max-width: 600px) {
+  .toolbar .brand { display: flex; }
+  .toolbar .brand p, .toolbar .brand > span { display: none; }
+  .toolbar { gap: 8px; }
+  .quiz-mode #poster-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #word-file-control { grid-column: 1 / 3; grid-row: 2; }
+}
+@media (min-width: 601px) {
+  #poster-controls :is(#level-control, #word-file-control) { width: 170px; }
+  #poster-controls :is(#level, #word-file) { width: 100%; }
+  #poster-controls > #columns-control { order: 1; }
+  #selection-settings { order: 1; }
+}

@@ -11,8 +11,7 @@
 <body>
   <header>
     <nav aria-label="Pages">
-      <a href="/poster">Poster</a> · <a href="/custom-sheet">Custom sheet</a> ·
-      <a href="/kanji-word-quizz" aria-current="page">Kanji word quiz</a>
+      <a href="/poster">Poster</a> · <a href="/custom-sheet">Custom sheet</a>
     </nav>
     <h1>Kanji word quiz</h1>
   </header>
@@ -35,7 +34,10 @@
         </div>
       </div>
       <p id="quiz-error" role="alert"></p>
-      <button type="submit">Start quiz</button>
+      <div class="controls">
+        <button type="submit">Start quiz</button>
+        <label class="random-option"><input type="checkbox" id="quiz-random-start" checked> Random</label>
+      </div>
     </form>
     <section id="quiz" hidden aria-label="Quiz card">
       <div class="card">
@@ -47,8 +49,8 @@
       </div>
       <div class="controls">
         <button type="button" id="quiz-previous">Previous</button>
-        <button type="button" id="quiz-random">Random</button>
         <button type="button" id="quiz-next">Next</button>
+        <label class="random-option"><input type="checkbox" id="quiz-random-next" checked> Random</label>
         <button type="button" id="quiz-edit">Edit text</button>
       </div>
       <p class="credit">Stroke diagrams from <a href="https://kanjivg.tagaini.net/">KanjiVG</a> © Ulrich Apel · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p>

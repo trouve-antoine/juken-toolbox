@@ -7,9 +7,11 @@ const make = (tag, className, text) => {
   return node;
 };
 const cache = new Map();
+class MissingStrokes extends Error {}
 export async function strokes(character) {
   if (!cache.has(character)) cache.set(character, fetch(`/api/v1/kanji/${encodeURIComponent(character)}`)
     .then(async response => {
+      if (response.status === 404) throw new MissingStrokes(`No stroke model for ${character}.`);
       if (!response.ok) throw new Error(`Could not load strokes for ${character}. Change the selection to retry.`);
       return (await response.json()).data.strokes;
     }).catch(error => { cache.delete(character); throw error; }));
@@ -35,6 +37,16 @@ function model(data, character, numbered = false) {
   });
   return svg;
 }
+export async function tracingModel(character) {
+  try {
+    const data = await strokes(character);
+    if (data?.paths?.length) return model(data, character);
+  } catch (error) {
+    if (!(error instanceof MissingStrokes)) throw error;
+  }
+  return make('span', 'practice-glyph', character);
+}
+
 export async function sheets(characters, layout, headings = []) {
   const data = await Promise.all(characters.map(strokes));
   if (headings.length) await document.fonts.ready;

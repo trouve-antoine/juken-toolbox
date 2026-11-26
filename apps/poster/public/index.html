@@ -11,11 +11,15 @@
 </head>
 <body>
   <header class="toolbar">
-    <div class="brand"><span lang="ja">字</span><div><h1>Kanji poster</h1><p>A little practice, every day.</p></div></div>
-    <nav aria-label="Pages"><a href="/poster" aria-current="page">Poster</a> · <a href="/custom-sheet">Custom sheet</a> · <a href="/kanji-word-quizz">Kanji word quiz</a></nav>
+    <div class="brand"><span lang="ja">字</span><div><h1>Kanji poster</h1><p>A little practice, every day.</p></div>
+    <nav class="study-modes" aria-label="Study mode"><a id="character-mode" href="/poster" lang="ja">字</a><a id="word-mode" href="/poster?study=words" lang="ja">単語</a></nav></div>
+    <nav aria-label="Pages"><a href="/poster" aria-current="page">Poster</a> · <a href="/custom-sheet">Custom sheet</a></nav>
     <form method="get" id="poster-controls">
-      <label id="view-control">View<select name="mode" id="mode"><option value="poster">Poster</option><option value="training">Training sheet</option></select></label>
+      <label id="view-control">View<select name="mode" id="mode"><option value="poster">Poster</option><option value="training">Training sheet</option><option value="quiz">Quiz</option></select></label>
       <label id="theme-control">Theme<select name="theme" id="theme"><option value="simple">Simple</option></select></label>
+      <input type="hidden" name="study" id="study-mode" disabled>
+      <label id="word-file-control" hidden>Markdown file<select name="file" id="word-file" disabled><option value="">Select a file</option><option value="custom">Custom</option></select></label>
+      <input type="hidden" name="words" id="selected-words" disabled>
       <input type="hidden" name="selected" id="selected-kanji">
       <label id="level-control">Level<select name="level" id="level"><option value="e1">Elementary · year 1</option></select></label>
       <label id="columns-control"><span id="columns-label">Columns</span><input name="n" id="columns" type="number" min="2" max="10" value="6" required></label>
@@ -26,8 +30,34 @@
   <div class="reading-controls"><label class="checkbox-label"><input type="checkbox" name="showAll" id="show-all" value="1" form="poster-controls">Show all readings</label></div>
   <div class="description"><p id="status" role="status">Loading kanji…</p><p id="print-hint">A4 portrait · print at 100% · turn off browser headers and footers</p></div>
   <section id="selection-tools" hidden aria-label="Training sheet selection"><button type="button" id="select-all">Select this level</button><button type="button" id="clear-selection">Clear selection</button></section>
+  <section id="word-cards" hidden aria-label="Word cards"></section>
   <main id="pages" aria-label="Printable kanji posters"></main>
   <section id="training-preview" hidden aria-label="Training sheet preview"><h2>Writing sheets</h2><p id="training-status" role="status"></p><div id="training-pages"></div><p class="stroke-credit">Stroke models: <a href="https://kanjivg.tagaini.net/">KanjiVG</a> © Ulrich Apel · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p></section>
+  <section class="poster-quiz" id="quiz" hidden aria-label="Quiz card">
+      <div class="card">
+        <p id="quiz-position" role="status"></p>
+        <h2 id="quiz-title" tabindex="-1"></h2>
+        <p id="quiz-section"></p>
+        <div id="quiz-readings" lang="ja"></div>
+        <button type="button" id="quiz-answer">Answer</button>
+      </div>
+      <div class="controls">
+        <button type="button" id="quiz-previous">Previous</button>
+        <button type="button" id="quiz-next">Next</button>
+        <label class="random-option"><input type="checkbox" id="quiz-random-next" checked> Random</label>
+      </div>
+      <p class="credit">Stroke diagrams from <a href="https://kanjivg.tagaini.net/">KanjiVG</a> © Ulrich Apel · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p>
+  </section>
+  <dialog id="word-editor" aria-labelledby="word-editor-title">
+    <form id="word-editor-form">
+      <h2 id="word-editor-title">Custom word list</h2>
+      <label for="word-text">Markdown</label>
+      <p id="word-format">Use # for titles and ## for sections. Enter one word per line with a space before the readings and ・ between each kanji’s reading.</p>
+      <textarea id="word-text" rows="9" required aria-describedby="word-format" placeholder="# Word list&#10;&#10;農業　のう・ぎょう"></textarea>
+      <p id="word-error" role="alert"></p>
+      <div><button type="button" id="cancel-word-edit">Cancel</button> <button type="submit">Use text</button></div>
+    </form>
+  </dialog>
   <dialog id="kanji-card" aria-labelledby="card-title">
     <header class="card-header">
       <h2 id="card-title">漢字カード</h2><button type="button" id="close-card" aria-label="Close kanji card">×</button>

@@ -3,17 +3,46 @@ import { posterReadings } from './readings.js';
 import { initTraining, renderTrainingPrint } from './training.js';
 import { openCard, setCardSequence } from './card.js';
 
+import { initReadingQuiz } from './reading-quiz.js';
+import { initWordPoster } from './word-poster.js';
+
 const params = new URLSearchParams(location.search);
-const training = params.get('mode') === 'training';
-document.documentElement.classList.toggle('training-mode', training);
+const words = params.get('study') === 'words';
+const quiz = params.get('quiz') === '1' || params.get('mode') === 'quiz';
+const view = quiz ? 'quiz' : params.get('mode') === 'training' ? 'training' : 'poster';
+const training = view === 'training';
+const controls = document.querySelector('#poster-controls');
+const viewSelect = document.querySelector('#mode');
+document.documentElement.classList.toggle('word-mode', words);
+document.documentElement.classList.toggle('quiz-mode', quiz);
+document.querySelector(words ? '#word-mode' : '#character-mode').setAttribute('aria-current', 'page');
+for (const [id, wordMode] of [['character-mode', false], ['word-mode', true]]) {
+  const url = new URL(location.href);
+  url.searchParams.delete('print');
+  url.searchParams.delete('quiz');
+  url.searchParams.set('mode', 'poster');
+  if (wordMode) url.searchParams.set('study', 'words');
+  else url.searchParams.delete('study');
+  document.getElementById(id).href = url;
+}
+if (words) {
+  for (const id of ['study-mode', 'word-file', 'selected-words']) document.getElementById(id).disabled = false;
+  document.querySelector('#study-mode').value = 'words';
+  document.querySelector('#word-file-control').hidden = false;
+  for (const id of ['level', 'columns', 'show-all', 'selected-kanji']) document.getElementById(id).disabled = true;
+}
+if (quiz) {
+  document.querySelector('#print').hidden = true;
+  document.querySelector('#columns').type = 'hidden';
+}
 if (training) {
   const pageStyle = document.createElement('style');
   pageStyle.textContent = '@page { size: 297mm 210mm; margin: 10mm; }';
   document.head.append(pageStyle);
 }
-document.querySelector('#mode').value = training ? 'training' : 'poster';
-document.querySelector('#poster-controls').addEventListener('change', event => {
-  if (event.target.matches('select, input[type=number]') && event.currentTarget.reportValidity()) {
+viewSelect.value = view;
+controls.addEventListener('change', event => {
+  if (event.target.id !== 'word-file' && event.target.matches('select, input[type=number]') && event.currentTarget.reportValidity()) {
     event.currentTarget.requestSubmit();
   }
 });
@@ -21,8 +50,8 @@ const selectedKanji = document.querySelector('#selected-kanji');
 selectedKanji.value = params.get('selected') ?? '';
 document.querySelector('#columns-label').textContent = training ? 'Kanji per sheet' : 'Columns';
 document.querySelector('#columns').min = training ? '5' : '2';
-document.querySelector('#selection-settings').hidden = !training;
-if (training) document.querySelector('#selection-settings').append(document.querySelector('#columns').closest('label'));
+document.querySelector('#selection-settings').hidden = !training || words;
+if (training && !words) document.querySelector('#selection-settings').append(document.querySelector('#columns').closest('label'));
 const theme = themes.find(item => item.id === params.get('theme'))?.id ?? 'simple';
 const showAll = params.get('showAll') === '1';
 const printDocument = params.get('print') === '1';
@@ -43,7 +72,7 @@ themeSelect.replaceChildren(...themes.map(({ id, label }) => {
 themeSelect.value = theme;
 const allReadingsCheckbox = document.querySelector('#show-all');
 allReadingsCheckbox.checked = showAll;
-allReadingsCheckbox.addEventListener('change', () => allReadingsCheckbox.form.requestSubmit());
+allReadingsCheckbox.addEventListener('change', () => controls.requestSubmit());
 
 const themeReady = theme === 'simple' ? Promise.resolve() : new Promise((resolve, reject) => {
   const stylesheet = document.querySelector('#theme-style');
@@ -53,7 +82,7 @@ const themeReady = theme === 'simple' ? Promise.resolve() : new Promise((resolve
 });
 printButton.addEventListener('click', () => {
   const url = new URL(location.href);
-  url.search = new URLSearchParams(new FormData(document.querySelector('.toolbar form'))).toString();
+  url.search = new URLSearchParams(new FormData(controls)).toString();
   url.hash = '';
   url.searchParams.set('print', '1');
   url.searchParams.set('theme', theme);
@@ -133,6 +162,10 @@ function render(entries, rows) {
 async function start() {
   try {
     await themeReady;
+    if (words) {
+      await initWordPoster({ params, quiz, training, printDocument, pages, status, printButton });
+      return;
+    }
     const levelsResponse = await fetch('/api/v1/levels');
     if (!levelsResponse.ok) throw new Error('Could not load levels. Please reload.');
     const { data: levels } = await levelsResponse.json();
@@ -145,7 +178,7 @@ async function start() {
     select.value = level;
     const selected = levels.find(item => item.id === level);
     if (!selected) throw new Error('Unknown level. Choose a level above.');
-    if (!/^\d+$/.test(rawColumns) || !Number.isInteger(columns) || columns < 2 || columns > 10) {
+    if (!quiz && (!/^\d+$/.test(rawColumns) || !Number.isInteger(columns) || columns < 2 || columns > 10)) {
       throw new Error('Columns (n) must be a whole number from 2 to 10.');
     }
     const response = await fetch(`/api/v1/kanji?level=${encodeURIComponent(level)}`);
@@ -160,6 +193,20 @@ async function start() {
     setCardSequence(entries.map(entry => entry.character));
     if (!entries.length) {
       status.textContent = 'No kanji assigned to this exact year. Try a school stage or an elementary year.';
+      return;
+    }
+    if (quiz) {
+      const cards = entries.flatMap(entry => {
+        const sounds = posterReadings(entry.readings, level, showAll).map(reading => reading.displayText);
+        return sounds.length ? [{
+          word: entry.character,
+          characters: [entry.character],
+          sounds: [sounds.join('・')],
+          title: posterTitle(level),
+        }] : [];
+      });
+      status.textContent = cards.length ? '' : 'No readings available for this level.';
+      initReadingQuiz(document.querySelector('#quiz'))(cards, { focus: false });
       return;
     }
     let rows = Math.floor(255 / (190 / columns));
