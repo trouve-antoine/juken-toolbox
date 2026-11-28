@@ -172,7 +172,8 @@ nav a { color: var(--accent); font-size: 13px; }
   gap: 2mm;
 }
 .word-practice-block { min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-.word-practice-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 2mm; padding: 1mm; border: .2mm solid #888; border-bottom: 0; font-size: 15pt; overflow-wrap: anywhere; }
+.word-practice-heading { padding: 1mm; border: .2mm solid #888; border-bottom: 0; font-size: 15pt; overflow-wrap: anywhere; }
+.word-practice-heading strong { margin-inline-end: 2mm; }
 .word-practice-heading span { color: #555; font-size: 12pt; }
 .word-practice-boxes {
   display: grid;
@@ -197,8 +198,7 @@ nav a { color: var(--accent); font-size: 13px; }
   height: min(18mm, 100%);
 }
 .word-practice-box .practice-glyph { display: grid; place-items: center; color: #bbb; font: 600 min(14mm, calc(35mm / var(--word-length)))/1 'Klee One', serif; }
-.word-practice-box.ink-model svg { stroke: #111; }
-.word-practice-box.ink-model .practice-glyph { color: #111; }
+.word-practice-box.numbered-model .practice-glyph { color: #111; }
 
 .word-mode :is(#level-control, #columns-control, .reading-controls),
 .quiz-mode :is(#level-control, #word-file-control, #columns-control, .reading-controls, #print-hint) { display: none; }
@@ -225,9 +225,7 @@ nav a { color: var(--accent); font-size: 13px; }
 .poster-quiz #quiz-readings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(5rem, (100% - (var(--reading-count) - 1) * .65rem) / var(--reading-count))), 1fr)); gap: .65rem; margin: 1rem 0; }
 .poster-quiz #quiz-readings > div { display: grid; grid-template-rows: subgrid; grid-row: span 2; min-width: 0; }
 .poster-quiz #quiz-readings button { height: auto; min-height: 39px; overflow-wrap: anywhere; }
-.poster-quiz .diagram { width: min(100%, 220px); aspect-ratio: 1; justify-self: center; display: grid; place-items: center; font: 600 clamp(2rem, 9vw, 7rem)/1 'Klee One', serif; }
-.poster-quiz .diagram[hidden] { display: block !important; visibility: hidden; }
-.poster-quiz .diagram svg { width: 100%; height: 100%; }
+.poster-quiz .diagram { font: 600 clamp(2rem, 9vw, 7rem)/1 'Klee One', serif; }
 .poster-quiz .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .poster-quiz .random-option { display: flex; align-items: center; }
 .poster-quiz .random-option input { width: 16px; height: 16px; }

@@ -1,11 +1,15 @@
 import { strokes } from './training.js';
 import { strokeDiagram } from './stroke-diagram.js';
 
-export function initReadingQuiz(quiz, { randomStart, fallbackTitle = 'Kanji word' } = {}) {
+export function initReadingQuiz(quiz, { randomStart, fallbackTitle = 'Kanji word', showTitle = true } = {}) {
   const title = quiz.querySelector('#quiz-title');
   const section = quiz.querySelector('#quiz-section');
   const position = quiz.querySelector('#quiz-position');
+  title.hidden = !showTitle;
+  const focusTarget = showTitle ? title : position;
+  if (!showTitle) position.tabIndex = -1;
   const readings = quiz.querySelector('#quiz-readings');
+  const sentence = quiz.querySelector('#quiz-sentence');
   const answer = quiz.querySelector('#quiz-answer');
   const previous = quiz.querySelector('#quiz-previous');
   const next = quiz.querySelector('#quiz-next');
@@ -13,7 +17,8 @@ export function initReadingQuiz(quiz, { randomStart, fallbackTitle = 'Kanji word
   let cards = [];
   let history = [];
   let historyIndex = 0;
-  let revealAll;
+  let setAnswer;
+  let toggleCharacters = [];
 
   function randomCard(excludedWord) {
     const choices = [];
@@ -46,15 +51,20 @@ export function initReadingQuiz(quiz, { randomStart, fallbackTitle = 'Kanji word
   function showCard() {
     const index = history[historyIndex];
     const card = cards[index];
-    title.textContent = card.title || fallbackTitle;
+    if (showTitle) title.textContent = card.title || fallbackTitle;
     section.textContent = card.section;
     section.hidden = !card.section;
     position.textContent = `${index + 1} of ${cards.length}`;
+    if (sentence) {
+      sentence.textContent = card.sentence ?? '';
+      sentence.hidden = !card.sentence;
+    }
     updateNavigation();
     answer.removeAttribute('aria-disabled');
     readings.style.setProperty('--reading-count', card.sounds.length);
 
     const reveals = [];
+    toggleCharacters = [];
     let shown = 0;
     readings.replaceChildren();
     card.sounds.forEach((sound, i) => {
@@ -91,29 +101,45 @@ export function initReadingQuiz(quiz, { randomStart, fallbackTitle = 'Kanji word
       }
 
       reveals.push(setRevealed);
-      button.addEventListener('click', () => setRevealed(diagram.hidden));
+      const toggle = () => setRevealed(diagram.hidden);
+      toggleCharacters.push(toggle);
+      button.addEventListener('click', toggle);
       item.append(button, diagram);
       readings.append(item);
     });
-    revealAll = () => reveals.forEach(reveal => reveal(true));
+    setAnswer = (reveal = shown < reveals.length) => {
+      reveals.forEach(setRevealed => setRevealed(reveal));
+    };
   }
 
-  answer.addEventListener('click', () => revealAll());
-  function navigate(offset) {
-    historyIndex += offset;
-    showCard();
-    title.focus();
-  }
-  previous.addEventListener('click', () => {
-    if (!previous.disabled) navigate(-1);
-  });
-  next.addEventListener('click', () => {
-    if (next.disabled) return;
-    if (historyIndex === history.length - 1) {
+  answer.addEventListener('click', () => setAnswer(true));
+  function navigate(offset, { focus = true } = {}) {
+    const control = offset < 0 ? previous : next;
+    if (control.disabled) return;
+    if (offset > 0 && historyIndex === history.length - 1) {
       const index = history[historyIndex];
       history.push(randomNext.checked ? randomCard(cards[index].word) : index + 1);
     }
-    navigate(1);
+    historyIndex += offset;
+    showCard();
+    if (focus) focusTarget.focus();
+  }
+  previous.addEventListener('click', () => navigate(-1));
+  next.addEventListener('click', () => navigate(1));
+
+  document.addEventListener('keydown', event => {
+    if (quiz.hidden || !cards.length || event.defaultPrevented || event.isComposing ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        event.target.closest?.('input, textarea, select, [contenteditable], dialog')) return;
+
+    let action;
+    if (/^[1-9]$/.test(event.key)) action = toggleCharacters[Number(event.key) - 1];
+    else if (event.key === 'ArrowLeft') action = () => navigate(-1, { focus: false });
+    else if (event.key === 'ArrowRight') action = () => navigate(1, { focus: false });
+    else if (event.key === ' ') action = () => setAnswer();
+    if (!action) return;
+    event.preventDefault();
+    if (!event.repeat) action();
   });
 
   return function start(entries, { focus = true } = {}) {
@@ -124,6 +150,6 @@ export function initReadingQuiz(quiz, { randomStart, fallbackTitle = 'Kanji word
     history = [randomNext.checked ? randomCard() : 0];
     historyIndex = 0;
     showCard();
-    if (focus) title.focus();
+    if (focus) focusTarget.focus();
   };
 }

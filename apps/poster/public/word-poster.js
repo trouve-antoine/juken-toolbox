@@ -40,16 +40,20 @@ async function writingSheets(cards) {
   const blocks = await Promise.all(cards.map(async card => {
     const block = node('section', 'word-practice-block');
     const heading = node('div', 'word-practice-heading');
-    heading.append(node('strong', '', card.word), node('span', '', card.sounds.join('')));
+    const reading = card.sounds.join('');
+    const prompt = card.sentence?.replace('【　】', () => `【${reading}】`) ?? reading;
+    heading.append(node('strong', '', card.word), node('span', '', prompt));
     const boxes = node('div', 'word-practice-boxes');
     boxes.style.setProperty('--word-length', card.characters.length);
-    const glyphs = await Promise.all(card.characters.map(tracingModel));
+    const models = await Promise.all([true, false].map(numbered =>
+      Promise.all(card.characters.map(character => tracingModel(character, numbered))),
+    ));
     for (let box = 0; box < boxesPerWord; box++) {
-      const mode = box === 0 ? ' tracing ink-model' : box === 1 ? ' tracing' : '';
+      const mode = box === 0 ? ' tracing numbered-model' : box === 1 ? ' tracing' : '';
       const cell = node('div', `word-practice-box${mode}`);
       card.characters.forEach((_, index) => {
         const slot = node('div', 'word-practice-slot');
-        if (box < 2) slot.append(glyphs[index].cloneNode(true));
+        if (box < models.length) slot.append(models[box][index]);
         cell.append(slot);
       });
       boxes.append(cell);
@@ -81,7 +85,7 @@ export async function initWordPoster({ params, quiz, training, printDocument, pa
   const editor = document.querySelector('#word-editor');
   const text = document.querySelector('#word-text');
   const error = document.querySelector('#word-error');
-  const startQuiz = initReadingQuiz(document.querySelector('#quiz'));
+  const startQuiz = initReadingQuiz(document.querySelector('#quiz'), { showTitle: false });
   const storage = localStorage;
   let source = '';
   let cards = [];

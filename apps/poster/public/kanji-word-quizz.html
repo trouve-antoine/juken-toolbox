@@ -26,11 +26,12 @@
       </div>
       <label for="quiz-text">Paste your text</label>
       <p id="quiz-format">Use <code>#</code> for titles and <code>##</code> for sections. Enter one word per line, with a space before the readings and <span lang="ja">・</span> between each kanji’s reading.</p>
+      <p id="quiz-sentence-format">After the readings, you can add a space and a sentence with <span lang="ja">【　】</span> in place of the word. Write any kanji from the answer word in kana elsewhere in the sentence.</p>
       <div class="quiz-editor">
         <div class="line-gutter" aria-hidden="true"><div id="quiz-line-numbers">1</div></div>
         <div class="quiz-editor-text">
           <div id="quiz-text-size" aria-hidden="true"></div>
-          <textarea id="quiz-text" rows="9" wrap="off" required aria-describedby="quiz-format" placeholder="# Title&#10;&#10;## Section&#10;&#10;壱万円　いち・まん・えん"></textarea>
+          <textarea id="quiz-text" rows="9" wrap="off" required aria-describedby="quiz-format quiz-sentence-format" placeholder="# Title&#10;&#10;## Section&#10;&#10;起源　き・げん　言葉の【　】を調べる。"></textarea>
         </div>
       </div>
       <p id="quiz-error" role="alert"></p>
@@ -44,6 +45,7 @@
         <p id="quiz-position" role="status"></p>
         <h2 id="quiz-title" tabindex="-1"></h2>
         <p id="quiz-section"></p>
+        <p id="quiz-sentence" lang="ja" hidden></p>
         <div id="quiz-readings" lang="ja"></div>
         <button type="button" id="quiz-answer">Answer</button>
       </div>

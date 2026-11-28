@@ -12,7 +12,7 @@ const error = document.querySelector('#quiz-error');
 const quiz = document.querySelector('#quiz');
 const randomStart = document.querySelector('#quiz-random-start');
 const edit = document.querySelector('#quiz-edit');
-const start = initReadingQuiz(quiz, { randomStart });
+const start = initReadingQuiz(quiz, { randomStart, showTitle: false });
 let presetRequest;
 
 function updateLineNumbers() {

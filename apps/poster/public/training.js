@@ -37,10 +37,10 @@ function model(data, character, numbered = false) {
   });
   return svg;
 }
-export async function tracingModel(character) {
+export async function tracingModel(character, numbered = false) {
   try {
     const data = await strokes(character);
-    if (data?.paths?.length) return model(data, character);
+    if (data?.paths?.length) return model(data, character, numbered);
   } catch (error) {
     if (!(error instanceof MissingStrokes)) throw error;
   }
