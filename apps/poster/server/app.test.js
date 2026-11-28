@@ -4,6 +4,7 @@ import { createApp } from './app.js';
 import { loadKanji, selectKanji } from './kanji.js';
 import { posterReadings } from '../public/readings.js';
 import { kanjiCard } from './cards.js';
+import { themes } from '../public/themes.js';
 
 let entries, server, base;
 before(async () => {
@@ -45,6 +46,18 @@ test('API discovery, defaults and client errors', async () => {
   assert.equal((await fetch(`${base}/`)).status, 200);
 });
 
+test('poster stroke batches return numbered geometry without study card data', async () => {
+  const query = new URLSearchParams({ characters: '一七一𠮷' });
+  const response = await fetch(`${base}/api/v1/strokes?${query}`);
+  assert.equal(response.status, 200);
+  const { data, viewbox } = await response.json();
+  assert.deepEqual(viewbox, [0, 0, 109, 109]);
+  assert.deepEqual(Object.keys(data), ['一', '七']);
+  assert.equal(data['一'].paths.length, 1);
+  assert.equal(data['七'].labels.length, 2);
+  assert.equal((await fetch(`${base}/api/v1/strokes?characters=abc`)).status, 400);
+});
+
 test('poster caps readings after stage filtering and MEXT special-use ordering', () => {
   const seven = entries.find(entry => entry.character === '七');
   assert.deepEqual(posterReadings(seven.readings, 'e1').map(r => r.displayText), ['シチ', 'なな', 'ななつ']);
@@ -83,13 +96,29 @@ test('every reading has an example and every card has numbered stroke paths', as
 });
 
 
-test('sister pages are served and legacy poster URLs retain their settings', async () => {
-  const response = await fetch(`${base}/?mode=training&n=8`, { redirect: 'manual' });
+test('the home page serves the app and legacy poster URLs retain their settings', async () => {
+  const response = await fetch(`${base}/poster?mode=training&n=8`, { redirect: 'manual' });
   assert.equal(response.status, 302);
-  assert.equal(response.headers.get('location'), '/poster?mode=training&n=8');
-  assert.match(await (await fetch(`${base}/poster`)).text(), /Kanji poster/);
-  assert.match(await (await fetch(`${base}/custom-sheet`)).text(), /custom-sheet.js/);
-  for (const asset of ['custom-sheet.js', 'custom-sheet-input.js']) {
-    assert.equal((await fetch(`${base}/${asset}`)).status, 200);
+  assert.equal(response.headers.get('location'), '/?mode=training&n=8');
+  const home = await fetch(`${base}/`, { redirect: 'manual' });
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /Kanji poster/);
+  assert.equal((await fetch(`${base}/custom-sheet`)).status, 404);
+  assert.equal((await fetch(`${base}/kanji-word-quizz`)).status, 200);
+});
+
+test('the shared theme picker registers Ukiyo-e and all theme stylesheets are served', async () => {
+  assert.ok(themes.some(({ id, label }) => id === 'ukiyo-e' && label === 'Ukiyo-e'));
+  for (const { id, posterOrnament } of themes) {
+    const response = await fetch(`${base}/themes/${id}.css`);
+    assert.equal(response.status, 200, id);
+    assert.match(response.headers.get('content-type'), /^text\/css\b/);
+    assert.match(await response.text(), /--canvas:/);
+    if (posterOrnament) {
+      const image = await fetch(`${base}/themes/${posterOrnament}`);
+      assert.equal(image.status, 200, posterOrnament);
+      assert.equal(image.headers.get('content-type'), 'image/webp');
+      assert.equal(Buffer.from(await image.arrayBuffer()).toString('ascii', 8, 12), 'WEBP');
+    }
   }
 });

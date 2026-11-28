@@ -51,7 +51,8 @@ see the changes. This uses Node’s built-in watch mode (directory watching on
 macOS and Windows), with no extra dependencies. Stop it with Ctrl-C.
 
 
-Open `http://127.0.0.1:3000/poster?n=6&level=e1`. The vanilla HTML/CSS/JS page
+Open `http://127.0.0.1:3000/?n=6&level=e1`. Legacy `/poster` links redirect
+to the home page with their query settings. The vanilla HTML/CSS/JS page
 accepts `n=2`–`10` **columns** (default 6) and `level` (default `e1`). Rows
 are computed from the A4 portrait area and the actual rendered reading heights.
 All selected kanji are split across as many pages as needed, in source order.
@@ -63,13 +64,16 @@ requests the print dialog after fonts and layout are ready. Printing uses 10 mm
 page margins and explicit page breaks. Kanji and readings start at fixed positions
 within each tile, independent of the number of readings.
 
-The Theme dropdown applies `theme=simple` (default) or `theme=colorful` to the
-URL and preserves it when printing. Each theme lives in its own stylesheet under
+The Theme dropdown offers Simple (default), Colorful, and Ukiyo-e in the shared
+Poster and Quiz views. It sets the `theme` URL parameter to `simple`, `colorful`,
+or `ukiyo-e` and preserves it when printing. Each theme lives in its own stylesheet under
 `apps/poster/public/themes/`; shared layout and print geometry stay in `apps/poster/public/style.css`.
 To add a theme, create `apps/poster/public/themes/<id>.css` and register its id and label in
 `apps/poster/public/themes.js`, then restart the server. Use the existing CSS variables and
 keep tile dimensions unchanged. Color printing requests background colors;
 enable background graphics in the print dialog if the browser omits them.
+Ukiyo-e uses the landscape for on-screen views and prints on white with a
+small gray wave ornament.
 
 `e1`–`e6` select exact elementary character introduction grades; `e`, `j`, and
 `h` select kanji with readings assigned to that school stage. `all` selects all
@@ -102,9 +106,10 @@ All commands above run from the repository root.
 
 ## Poster font
 
-Poster characters use the bundled Klee One SemiBold handwriting font, including
-its handwritten forms of 令 and 冷. Both themes use the same font; the existing
-font-ready layout measurement also waits for it before printing.
+The character and word posters use numbered KanjiVG stroke diagrams. Word
+posters show each kanji in order and use a plain glyph when no model is available.
+The bundled Klee One SemiBold handwriting font is used for glyphs, including
+its handwritten forms of 令 and 冷. Print layout waits for fonts before printing.
 Klee One is a handwriting font, not a guarantee of exact textbook letterforms.
 Source: https://github.com/google/fonts/tree/main/ofl/kleeone
 Copyright 2020 The Klee Project Authors; SIL Open Font License 1.1, included in
@@ -113,32 +118,20 @@ font service or a required system installation.
 
 ## Writing practice sheets
 
-Choose **Training sheet** in the sticky toolbar, set **Kanji per sheet** (5–10), settings apply automatically. Check kanji in the poster grid, or select
-all kanji in the current level. The selection count reports the number of A4
+Choose **Training sheet** in the sticky toolbar and set **Kanji per sheet** (5–10).
+The diagram beside the setting shows the column and practice-row layout.
+Check kanji in the picker or select all kanji in the current level. The selection count reports the number of A4
 landscape sheets. Each selected character gets a black KanjiVG model with stroke numbers, then a
 grey tracing model, and as many empty square cells as fit below them.
 Cells include faint centre guides, fill the printable width, and use the maximum
 number of complete square rows that fit the landscape page. The final page
 keeps the same cell size. Selected characters follow the level's source order.
 
-Use **Print A4** to open the selected sheets without the picker or controls.
+Use **Print A4** to generate and open the selected sheets.
 Print at 100% with browser headers and footers disabled. Selection is preserved
 in the URL (`mode=training&selected=一二三&n=6`) and retained when
 changing settings; switching levels keeps only selections available in that level.
-KanjiVG attribution and licence links appear below the on-screen preview; printed
+KanjiVG attribution and licence links appear beside the selection controls. Printed
 sheets contain only the grid. The grid reserves 1 mm inside the printable area
 to avoid clipping the outer border. Training print documents request a 297 × 210 mm
 landscape page; browser or printer presets can override the requested paper settings.
-
-
-## Custom writing sheets
-
-Open `/custom-sheet` (linked from `/poster`) and enter one `KANJI [WORD] SENTENCE`
-per line. Two fields use everything after the kanji as the heading; three or more
-ignore the second field and use the remaining text as the sentence. Blank
-lines are ignored; input order and repeated kanji are preserved. Generate sheets,
-then print on landscape A4 at 100%. Headings sit above the same numbered model,
-tracing model and square practice grid used by the poster training view. Compact headings are measured at print size on each page; the tallest sentence
-sets the heading height, leaving room for as many complete practice squares as fit.
-Unsupported kanji and headings too long to fit show an error before printing.
-The old `/` URL redirects to `/poster`, preserving query settings.

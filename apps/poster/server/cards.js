@@ -1,14 +1,17 @@
 import { readFile } from 'node:fs/promises';
 import { parse } from 'yaml';
 
-let resources;
+let strokeData, exampleData;
+export function loadStrokeData() {
+  strokeData ??= readFile(new URL('../../../datasets/japanese/stokes.yaml', import.meta.url), 'utf8')
+    .then(parse).catch(error => { strokeData = undefined; throw error; });
+  return strokeData;
+}
+
 export async function kanjiCard(entry) {
-  // Load the heavier study data only when a card is opened.
-  resources ??= Promise.all([
-    readFile(new URL('../../../datasets/japanese/stokes.yaml', import.meta.url), 'utf8').then(parse),
-    readFile(new URL('../../../datasets/japanese/card-examples.json', import.meta.url), 'utf8').then(JSON.parse),
-  ]).catch(error => { resources = undefined; throw error; });
-  const [strokes, examples] = await resources;
+  exampleData ??= readFile(new URL('../../../datasets/japanese/card-examples.json', import.meta.url), 'utf8')
+    .then(JSON.parse).catch(error => { exampleData = undefined; throw error; });
+  const [strokes, examples] = await Promise.all([loadStrokeData(), exampleData]);
   return {
     ...entry,
     readings: entry.readings.map(reading => ({

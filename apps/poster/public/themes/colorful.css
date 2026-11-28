@@ -9,6 +9,7 @@
   --grid-line: #dfd7ec;
   --reading-ink: #777777;
   --sheet-shadow: #55447720;
+  --poster-ornament-opacity: .28;
 }
 
 /* Theme decoration leaves the shared tile and A4 geometry unchanged. */

@@ -32,10 +32,42 @@ button:disabled { opacity: .45; cursor: default; }
 .grid { height: 255mm; border-left: .2mm solid var(--grid-line); display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
 .tile { background: var(--tile-bg, white); color: var(--tile-ink, var(--poster-ink)); min-width: 0; padding: 2mm 1mm; border-right: .2mm solid var(--grid-line); border-bottom: .2mm solid var(--grid-line); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1.5mm; }
 .character { flex: none; height: calc(var(--kanji-size) * 1.15); font-family: 'Klee One', 'Hiragino Mincho ProN', 'Yu Mincho', serif; font-size: var(--kanji-size); font-weight: 600; line-height: 1.15; }
+.character svg { display: block; width: var(--kanji-size); max-width: 100%; height: 100%; }
+.poster-word-models {
+  display: grid;
+  grid-template-columns: repeat(var(--word-model-columns), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  height: 16mm;
+}
+.poster-word-models > svg { width: 100%; height: 100%; }
+.poster-word-models > span { font: 600 1rem/1 'Klee One', serif; }
+.tile :is(.character, .poster-word-models) svg path { stroke: currentColor; }
+.tile :is(.character, .poster-word-models) svg text { fill: #8b392e; font: 8.5px system-ui, sans-serif; }
 .readings { width: 100%; text-align: center; color: var(--reading-ink); font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif; font-size: max(6pt, calc(var(--reading-size) * .85)); line-height: 1.5; overflow-wrap: anywhere; }
 .reading { display: inline-block; }
 .special-reading { color: var(--reading-ink); font-size: max(6pt, .8em); }
 .sheet-footer { height: 8mm; display: flex; align-items: end; justify-content: space-between; font-size: 7pt; color: var(--muted); }
+.sheet-footer a { color: inherit; }
+
+.sheet:has(> .poster-ornament) { position: relative; isolation: isolate; }
+.poster-ornament {
+  display: var(--poster-ornament-display, none);
+  position: absolute;
+  z-index: -1;
+  inset: auto 1mm 8mm auto;
+  /* At most 16% of the printable sheet, with room for the footer beneath. */
+  width: 40%;
+  height: 40%;
+  object-fit: contain;
+  object-position: right bottom;
+  opacity: var(--poster-ornament-opacity, .2);
+  pointer-events: none;
+}
+.sheet:has(> .poster-ornament) .tile {
+  background-color: var(--poster-tile-print-fill, var(--tile-bg, white));
+}
 @media (max-width: 850px) { .toolbar { flex-direction: column; align-items: start; } }
 .sheet-preview { display: contents; }
 @media screen {
@@ -53,13 +85,21 @@ button:disabled { opacity: .45; cursor: default; }
 }
 /* A dedicated print document contains only posters, even in a browser whose
    embedded print command captures screen content instead of print media. */
-html.print-document { background: white; }
+html.print-document {
+  background: white;
+  --poster-ornament-display: block;
+  --poster-tile-print-fill: transparent;
+}
 .print-document .toolbar, .print-document .description { display: none !important; }
 .print-document #pages { padding: 0; overflow: visible; }
 .print-document .sheet { width: 190mm; height: 276.5mm; padding: 0; margin: 0; box-shadow: none; break-after: page; break-inside: avoid; }
 .print-document .sheet-footer { height: 7.5mm; }
 @page { size: A4 portrait; margin: 10mm; }
 @media print {
+  :root {
+    --poster-ornament-display: block;
+    --poster-tile-print-fill: transparent;
+  }
   html, body { width: 190mm; background: white; margin: 0 !important; padding: 0 !important; }
   body > :not(#pages) { display: none !important; }
   #pages { display: block; overflow: visible; margin: 0; padding: 0 !important; }
@@ -73,6 +113,24 @@ html.print-document { background: white; }
 .toolbar { position: sticky; top: 0; z-index: 10; background: var(--canvas); border-bottom: 1px solid var(--control-border); padding-top: 14px; padding-bottom: 14px; }
 [hidden] { display: none !important; }
 #selection-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 12px 24px 24px; }
+.kanji-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr));
+  gap: .5rem;
+  max-width: 1084px;
+  margin-inline: auto;
+  --kanji-size: 2.25rem;
+  --reading-size: .9rem;
+}
+.kanji-picker .tile {
+  margin: 0;
+  padding: .65rem .4rem;
+  border: 1px solid var(--tile-ink, var(--control-border));
+  border-radius: 5px;
+  background-color: var(--tile-bg, var(--control-bg));
+  box-shadow: none;
+}
+.kanji-picker .selected-tile { box-shadow: inset 0 0 0 2px var(--accent); }
 #selection-count { display: flex; flex-direction: column; justify-content: center; height: 39px; font-size: 12px; line-height: 17px; white-space: nowrap; }
 .selection-field { display: grid; gap: 6px; }
 .selection-label { font-size: 11px; font-weight: 600; }
@@ -117,6 +175,31 @@ html.print-document { background: white; }
 .numbered-model svg text { fill: #111; stroke: none; font: 7px sans-serif; }
 
 #selection-settings { display: flex; align-items: end; gap: 12px; }
+#training-layout-preview {
+  flex: none;
+  width: 76px;
+  aspect-ratio: 297 / 210;
+  padding: 5px 6px;
+  border: 1px solid var(--control-border);
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 1px 2px var(--sheet-shadow);
+}
+.layout-preview-grid {
+  --preview-line: #aaa;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  border-block-start: 1px solid var(--preview-line);
+  border-inline-start: 1px solid var(--preview-line);
+}
+.layout-preview-grid span {
+  aspect-ratio: 1;
+  border-block-end: 1px solid var(--preview-line);
+  border-inline-end: 1px solid var(--preview-line);
+}
+.layout-preview-grid .layout-model { background: #626262; }
+.layout-preview-grid .layout-tracing { background: #d8d8d8; }
+#selection-tools .stroke-credit { margin: 0; font-size: 12px; }
 
 #print { display: inline-flex; align-items: center; justify-content: center; width: 42px; padding: 0; flex: none; }
 .reading-controls { display: flex; justify-content: center; padding: 8px 16px 0; }
@@ -132,7 +215,7 @@ html.print-document { background: white; }
   #level-control { grid-column: 1 / 3; grid-row: 2; }
   #poster-controls > #columns-control { grid-column: 3; grid-row: 2; }
   #columns-control input { width: 100%; padding: 0 6px; }
-  #selection-settings { grid-column: 1 / -1; justify-content: start; gap: 20px; }
+  #selection-settings { grid-column: 1 / -1; justify-content: start; flex-wrap: wrap; gap: 12px; }
   #selection-settings #columns-control { display: grid; gap: 3px; }
   #selection-settings #columns-control input { width: 52px; }
   .selection-field { gap: 3px; }
@@ -145,11 +228,6 @@ html.print-document { background: white; }
 }
 
 nav a { color: var(--accent); font-size: 13px; }
-.custom-actions { display: flex; align-items: end; gap: 12px; }
-.custom-input { display: grid; max-width: 850px; margin: 24px auto; padding: 0 20px; }
-.custom-input textarea { width: 100%; resize: vertical; padding: 12px; border: 1px solid var(--control-border); border-radius: 5px; font: 16px/1.7 system-ui, sans-serif; color: inherit; background: var(--control-bg); }
-.custom-input p { margin: 0; color: var(--muted); font-size: 12px; }
-.custom-input button { justify-self: start; }
 .practice-heading { padding: 1mm; overflow-wrap: anywhere; font: 9pt/1.3 'Klee One', serif; border: .2mm solid #888; border-bottom: 0; }
 .practice-sentence { white-space: pre-wrap; }
 
@@ -210,8 +288,11 @@ nav a { color: var(--accent); font-size: 13px; }
 .word-card input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .word-glyph { font: 600 1.5rem/1.3 'Klee One', serif; overflow-wrap: anywhere; }
 .word-reading { color: var(--muted); overflow-wrap: anywhere; }
-.word-sheet { --columns: 4; --rows: 9; --reading-size: 11pt; }
+.word-sheet { --reading-size: 11pt; }
 .word-sheet .tile { justify-content: center; text-align: center; }
+.word-sheet .tile > * { flex: none; }
+.word-poster-caption { line-height: 1.35; text-wrap: pretty; }
+.word-poster-reading { white-space: nowrap; }
 #word-editor { width: min(40rem, 94vw); padding: 20px; border: 1px solid var(--control-border); border-radius: 8px; background: var(--canvas); color: inherit; }
 #word-editor::backdrop { background: #0006; }
 #word-editor-form { display: grid; align-items: start; }

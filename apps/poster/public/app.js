@@ -1,10 +1,11 @@
-import { themes } from './themes.js';
+import { addPosterOrnaments, applyTheme, selectedTheme, themes } from './themes.js';
 import { posterReadings } from './readings.js';
 import { initTraining, renderTrainingPrint } from './training.js';
 import { openCard, setCardSequence } from './card.js';
 
 import { initReadingQuiz } from './reading-quiz.js';
 import { initWordPoster } from './word-poster.js';
+import { loadPosterStrokes, posterStrokeCredit, posterStrokeModel } from './stroke-diagram.js';
 
 const params = new URLSearchParams(location.search);
 const words = params.get('study') === 'words';
@@ -15,15 +16,46 @@ const controls = document.querySelector('#poster-controls');
 const viewSelect = document.querySelector('#mode');
 document.documentElement.classList.toggle('word-mode', words);
 document.documentElement.classList.toggle('quiz-mode', quiz);
-document.querySelector(words ? '#word-mode' : '#character-mode').setAttribute('aria-current', 'page');
-for (const [id, wordMode] of [['character-mode', false], ['word-mode', true]]) {
-  const url = new URL(location.href);
-  url.searchParams.delete('print');
-  url.searchParams.delete('quiz');
-  url.searchParams.set('mode', 'poster');
-  if (wordMode) url.searchParams.set('study', 'words');
-  else url.searchParams.delete('study');
-  document.getElementById(id).href = url;
+setupStudyLinks();
+
+function setupStudyLinks() {
+  const currentId = words ? 'word-mode' : 'character-mode';
+  const otherId = words ? 'character-mode' : 'word-mode';
+  const current = document.getElementById(currentId);
+  const other = document.getElementById(otherId);
+  const storageKey = 'juken-study-state:';
+  const destination = new URL('/', location.href);
+
+  current.setAttribute('aria-current', 'page');
+  current.href = location.href;
+  current.addEventListener('click', event => {
+    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) event.preventDefault();
+  });
+
+  try {
+    destination.search = sessionStorage.getItem(storageKey + otherId) ?? '';
+  } catch {
+    // Navigation still works if the browser disables session storage.
+  }
+  destination.searchParams.set('mode', view);
+  if (!words) destination.searchParams.set('study', 'words');
+  const currentTheme = params.get('theme');
+  if (currentTheme) destination.searchParams.set('theme', currentTheme);
+  other.href = destination;
+
+  other.addEventListener('click', () => {
+    // The picker updates the URL as its selection changes, without a page load.
+    const live = new URLSearchParams(location.search);
+    const saved = new URLSearchParams();
+    for (const name of words ? ['file', 'words'] : ['level', 'n', 'selected', 'showAll']) {
+      if (live.has(name)) saved.set(name, live.get(name));
+    }
+    try {
+      sessionStorage.setItem(storageKey + currentId, saved.toString());
+    } catch {
+      // Keep the link usable without storage.
+    }
+  });
 }
 if (words) {
   for (const id of ['study-mode', 'word-file', 'selected-words']) document.getElementById(id).disabled = false;
@@ -52,7 +84,7 @@ document.querySelector('#columns-label').textContent = training ? 'Kanji per she
 document.querySelector('#columns').min = training ? '5' : '2';
 document.querySelector('#selection-settings').hidden = !training || words;
 if (training && !words) document.querySelector('#selection-settings').append(document.querySelector('#columns').closest('label'));
-const theme = themes.find(item => item.id === params.get('theme'))?.id ?? 'simple';
+const theme = selectedTheme(params);
 const showAll = params.get('showAll') === '1';
 const printDocument = params.get('print') === '1';
 document.documentElement.classList.toggle('print-document', printDocument);
@@ -74,12 +106,7 @@ const allReadingsCheckbox = document.querySelector('#show-all');
 allReadingsCheckbox.checked = showAll;
 allReadingsCheckbox.addEventListener('change', () => controls.requestSubmit());
 
-const themeReady = theme === 'simple' ? Promise.resolve() : new Promise((resolve, reject) => {
-  const stylesheet = document.querySelector('#theme-style');
-  stylesheet.onload = resolve;
-  stylesheet.onerror = () => reject(new Error('Could not load the theme. Please reload.'));
-  stylesheet.href = `/themes/${theme}.css`;
-});
+const themeReady = applyTheme(theme);
 printButton.addEventListener('click', () => {
   const url = new URL(location.href);
   url.search = new URLSearchParams(new FormData(controls)).toString();
@@ -97,10 +124,10 @@ function element(tag, className, text) {
   return node;
 }
 
-function tile(entry) {
+function tile(entry, models) {
   const node = element('article', 'tile');
   node.lang = 'ja';
-  if (!printDocument) {
+  if (!printDocument && !training) {
     node.tabIndex = 0;
     node.setAttribute('role', 'button');
     node.setAttribute('aria-label', `${entry.character} — open study card`);
@@ -113,7 +140,9 @@ function tile(entry) {
       }
     });
   }
-  node.append(element('div', 'character', entry.character));
+  const character = element('div', 'character');
+  character.append(models ? posterStrokeModel(models, entry.character) : entry.character);
+  node.append(character);
   const readings = element('div', 'readings');
   // Year assignments describe characters, not reading mastery within that year.
   const selected = posterReadings(entry.readings, level, showAll);
@@ -134,7 +163,7 @@ function posterTitle(level) {
   return `漢字：${school}${year}`;
 }
 
-function render(entries, rows) {
+function render(entries, rows, models) {
   pages.replaceChildren();
   const capacity = columns * rows;
   const count = Math.ceil(entries.length / capacity);
@@ -149,9 +178,9 @@ function render(entries, rows) {
     title.lang = 'ja';
     header.append(title, element('span', '', `${page + 1} / ${count}`));
     const grid = element('div', 'grid');
-    entries.slice(page * capacity, (page + 1) * capacity).forEach(entry => grid.append(tile(entry)));
+    entries.slice(page * capacity, (page + 1) * capacity).forEach(entry => grid.append(tile(entry, models)));
     const footer = element('footer', 'sheet-footer');
-    footer.append(element('span', '', 'JUKEN  /  毎日の漢字'), element('span', '', `${columns} × ${rows}  ·  ${showAll ? '全音訓' : '音訓３つまで'}  ·  小さい字：特別・用法の狭い音訓`));
+    footer.append(posterStrokeCredit(), element('span', '', `${columns} × ${rows}  ·  ${showAll ? '全音訓' : '音訓３つまで'}  ·  小さい字：特別・用法の狭い音訓`));
     sheet.append(header, grid, footer);
     const preview = element('div', 'sheet-preview');
     preview.append(sheet);
@@ -163,7 +192,7 @@ async function start() {
   try {
     await themeReady;
     if (words) {
-      await initWordPoster({ params, quiz, training, printDocument, pages, status, printButton });
+      await initWordPoster({ params, theme, quiz, training, printDocument, pages, status, printButton });
       return;
     }
     const levelsResponse = await fetch('/api/v1/levels');
@@ -190,7 +219,7 @@ async function start() {
       requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
       return;
     }
-    setCardSequence(entries.map(entry => entry.character));
+    if (!training) setCardSequence(entries.map(entry => entry.character));
     if (!entries.length) {
       status.textContent = 'No kanji assigned to this exact year. Try a school stage or an elementary year.';
       return;
@@ -209,8 +238,18 @@ async function start() {
       initReadingQuiz(document.querySelector('#quiz'))(cards, { focus: false });
       return;
     }
+    if (training) {
+      const grid = element('div', 'kanji-picker');
+      grid.append(...entries.map(entry => tile(entry)));
+      pages.replaceChildren(grid);
+      document.querySelector('.description').hidden = true;
+      initTraining(params, entries, pages, printButton);
+      return;
+    }
+    status.textContent = 'Loading stroke diagrams…';
+    const models = await loadPosterStrokes(entries.map(entry => entry.character));
     let rows = Math.floor(255 / (190 / columns));
-    render(entries, rows);
+    render(entries, rows, models);
     await document.fonts.ready;
     // Measure actual Japanese glyphs and wrapped readings. Reduce row count until
     // every tile fits, keeping the selected readings and every character.
@@ -220,12 +259,11 @@ async function start() {
       return content + parseFloat(style.rowGap) + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)
         + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth) + 1 > node.getBoundingClientRect().height;
     })) {
-      render(entries, --rows);
+      render(entries, --rows, models);
     }
+    await addPosterOrnaments(pages, theme);
     status.textContent = `${entries.length} kanji · ${columns} columns × ${rows} rows · ${pages.children.length} A4 pages. ${showAll ? 'All readings' : 'Up to 3 readings per kanji'} for the selected stage, in MEXT order with special/narrow-use readings last.`;
-    document.querySelector('.description').hidden = training;
     printButton.disabled = false;
-    if (training && !printDocument) initTraining(params, entries, pages, printButton);
 
     if (!printDocument) {
       // Scale only after measuring the full-size A4 layout. The wrapper reserves

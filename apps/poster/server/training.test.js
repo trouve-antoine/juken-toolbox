@@ -1,4 +1,3 @@
-import { parseCustomSheet } from '../public/custom-sheet-input.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { trainingLayout, selectedCharacters } from '../public/training-layout.js';
@@ -32,19 +31,6 @@ test('custom headings reserve space while preserving square grid geometry', () =
     assert.ok((layout.rows + 1) * layout.square + 28 > 189);
     assert.ok(layout.blanks >= 0);
   }
-});
-
-
-test('custom input ignores optional words and preserves sentences, order, duplicates and blank lines', () => {
-  assert.deepEqual(parseCustomSheet('令 命令 友達に命令（めいれい）する\n\n漁 漁業（ぎょぎょう）\r\n令 命令をする'), [
-    { character: '令', sentence: '友達に命令（めいれい）する' },
-    { character: '漁', sentence: '漁業（ぎょぎょう）' },
-    { character: '令', sentence: '命令をする' },
-  ]);
-  assert.deepEqual(parseCustomSheet('𠮟 しかる'), [{ character: '𠮟', sentence: 'しかる' }]);
-  assert.deepEqual(parseCustomSheet('  \n'), []);
-  assert.throws(() => parseCustomSheet('一 文\n二'), /Line 2/);
-  assert.throws(() => parseCustomSheet('abc text'), /Line 1/);
 });
 
 

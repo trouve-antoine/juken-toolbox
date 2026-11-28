@@ -1,0 +1,106 @@
+:root {
+  --ink: #233b4b;
+  --canvas: #eee1c9;
+  --accent: #9c382c;
+  --muted: #625248;
+  --control-border: #9a8066;
+  --control-bg: #fff8e9;
+  --poster-ink: #233b4b;
+  --grid-line: #c9af8e;
+  --reading-ink: #59483d;
+  --sheet-shadow: #36281927;
+  --poster-ornament-opacity: .18;
+  --ukiyo-indigo: #294f65;
+  --ukiyo-paper: #f9efd9;
+  /* Staggered concentric arcs evoke a seigaiha wave print. */
+  --ukiyo-wave: radial-gradient(circle at 50% 100%, transparent 5px, #294f6526 5px 6px, transparent 6px 9px, #294f6526 9px 10px, transparent 10px 13px, #294f6526 13px 14px, transparent 14px);
+}
+
+.brand h1, .poster-quiz h2 {
+  font-family: Georgia, 'Yu Mincho', serif;
+}
+.brand > span {
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3px #fff8e9a0;
+}
+.toolbar { border-bottom-color: var(--ukiyo-indigo); }
+
+@media screen {
+  :root:not(.print-document) body { isolation: isolate; }
+  :root:not(.print-document) body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(#fff8e97a, #fff8e94d),
+      url('./ukiyo-e-landscape.webp') 70% center / cover no-repeat;
+  }
+
+  :root:not(.print-document) .sheet .tile { --tile-bg: #fcf4e3; }
+  :root:not(.print-document) .sheet .tile:nth-child(even) { --tile-bg: #f5e8d1; }
+}
+
+.standalone-quiz body { background: transparent; color: var(--ink); }
+.standalone-quiz a { color: var(--accent); }
+
+/* Two thin wave arcs sit below the page number without changing sheet geometry. */
+.sheet:not(.training-sheet) .sheet-header {
+  position: relative;
+  border-bottom-color: #a6a6a6;
+}
+.sheet:not(.training-sheet) .sheet-header::before,
+.sheet:not(.training-sheet) .sheet-header::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 1.5mm auto;
+  width: 9mm;
+  height: 3.5mm;
+  border: .2mm solid #888;
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+}
+.sheet:not(.training-sheet) .sheet-header::after {
+  inset-inline-end: 1.5mm;
+  width: 6mm;
+  height: 2.25mm;
+}
+
+.print-document {
+  --poster-ink: #222;
+  --reading-ink: #444;
+  --grid-line: #ccc;
+  --muted: #555;
+}
+@media print {
+  :root {
+    --poster-ink: #222;
+    --reading-ink: #444;
+    --grid-line: #ccc;
+    --muted: #555;
+  }
+}
+
+.poster-quiz .card {
+  border-color: var(--ukiyo-indigo);
+  border-radius: 2px;
+  background:
+    linear-gradient(90deg, var(--ukiyo-indigo), var(--ukiyo-indigo)) top / 100% 4px no-repeat,
+    var(--ukiyo-wave) 0 0 / 28px 14px repeat-x,
+    var(--ukiyo-wave) 14px 0 / 28px 7px repeat-x,
+    color-mix(in srgb, var(--ukiyo-paper) 92%, transparent);
+}
+.poster-quiz #quiz-position, .poster-quiz #quiz-section { color: var(--muted); }
+.poster-quiz #quiz-answer {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.poster-quiz #quiz-readings button[aria-expanded="true"] {
+  background: var(--ukiyo-indigo);
+  border-color: var(--ukiyo-indigo);
+  color: white;
+}
+.poster-quiz .diagram { background: var(--control-bg); }
+.poster-quiz input { accent-color: var(--accent); }
+:focus-visible { outline-color: var(--accent); }

@@ -122,22 +122,26 @@ export function initTraining(params, entries, picker, printButton) {
   const hidden = document.querySelector('#selected-kanji');
   const kanjiCount = document.querySelector('#selected-count');
   const sheetCount = document.querySelector('#sheet-count');
-  const target = document.querySelector('#training-pages');
-  const status = document.querySelector('#training-status');
-  document.querySelector('#selection-tools').hidden = false;
-  document.querySelector('#training-preview').hidden = false;
-  document.querySelector('#print-hint').textContent = 'Select kanji below · landscape A4 · numbered black model, grey tracing model, then blank practice squares';
+  const preview = document.querySelector('#training-layout-preview');
+  const layoutLabel = `A4 landscape, ${layout.columns} kanji columns. Each column has a numbered model, a tracing model, and ${layout.blanks} blank practice ${layout.blanks === 1 ? 'square' : 'squares'}.`;
+  preview.setAttribute('aria-label', layoutLabel);
+  preview.title = layoutLabel;
+  const grid = make('div', 'layout-preview-grid');
+  grid.style.setProperty('--columns', layout.columns);
+  for (let row = 0; row < layout.rows; row++) {
+    const style = row === 0 ? 'layout-model' : row === 1 ? 'layout-tracing' : '';
+    for (let column = 0; column < layout.columns; column++) {
+      grid.append(make('span', style));
+    }
+  }
+  preview.replaceChildren(grid);
+  preview.hidden = false;
+  const tools = document.querySelector('#selection-tools');
+  tools.append(document.querySelector('#training-preview .stroke-credit'));
+  tools.hidden = false;
   picker.setAttribute('aria-label', 'Select kanji for writing sheets');
-  const resize = () => {
-    const width = target.clientWidth;
-    const sheet = target.querySelector('.training-sheet');
-    if (sheet) target.style.setProperty('--training-scale', Math.min(1, width / sheet.offsetWidth));
-  };
-  new ResizeObserver(resize).observe(target);
-  let revision = 0;
   const boxes = [];
-  const update = async () => {
-    const current = ++revision;
+  const update = () => {
     // Keep source order regardless of the order in which boxes were checked.
     const characters = entries.map(entry => entry.character).filter(character => selected.has(character));
     hidden.value = characters.join('');
@@ -148,17 +152,7 @@ export function initTraining(params, entries, picker, printButton) {
     kanjiCount.textContent = `${characters.length} kanji`;
     sheetCount.textContent = `${count} ${count === 1 ? "sheet" : "sheets"}`;
     boxes.forEach(({ box, tile }) => { box.checked = selected.has(box.value); tile.classList.toggle('selected-tile', box.checked); });
-    printButton.disabled = true;
-    target.replaceChildren();
-    status.textContent = characters.length ? 'Loading stroke models…' : 'Check kanji above to build your writing sheets.';
-    try {
-      const result = await sheets(characters, layout);
-      if (current !== revision) return;
-      target.replaceChildren(result);
-      resize();
-      status.textContent = characters.length ? `${layout.blanks} blank squares per kanji · print at 100% with browser headers and footers off` : status.textContent;
-      printButton.disabled = !characters.length;
-    } catch (error) { if (current === revision) status.textContent = error.message; }
+    printButton.disabled = !characters.length;
   };
   picker.querySelectorAll('.tile').forEach((original, index) => {
     // Replace the card button with a native, keyboard-accessible checkbox label.

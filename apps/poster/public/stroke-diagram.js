@@ -20,3 +20,37 @@ export function strokeDiagram(strokes, character) {
   });
   return { svg, paths, labels };
 }
+export async function loadPosterStrokes(characters) {
+  const unique = [...new Set(characters)];
+  const batches = [];
+  for (let start = 0; start < unique.length; start += 250) {
+    batches.push(unique.slice(start, start + 250).join(''));
+  }
+  const results = await Promise.all(batches.map(async batch => {
+    const response = await fetch(`/api/v1/strokes?${new URLSearchParams({ characters: batch })}`);
+    if (!response.ok) throw new Error('Could not load poster stroke diagrams. Please try again.');
+    const { data, viewbox } = await response.json();
+    return Object.entries(data).map(([character, strokes]) => [character, { ...strokes, viewbox }]);
+  }));
+  return new Map(results.flat());
+}
+
+export function posterStrokeModel(models, character) {
+  const strokes = models.get(character);
+  if (strokes?.paths?.length) return strokeDiagram(strokes, character).svg;
+  const glyph = document.createElement('span');
+  glyph.textContent = character;
+  return glyph;
+}
+
+export function posterStrokeCredit() {
+  const credit = document.createElement('span');
+  const source = document.createElement('a');
+  source.href = 'https://kanjivg.tagaini.net/';
+  source.textContent = 'KanjiVG';
+  const license = document.createElement('a');
+  license.href = 'https://creativecommons.org/licenses/by-sa/3.0/';
+  license.textContent = 'CC BY-SA 3.0';
+  credit.append(source, ' © Ulrich Apel · ', license);
+  return credit;
+}

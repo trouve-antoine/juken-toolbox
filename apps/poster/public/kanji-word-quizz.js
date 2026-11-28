@@ -1,5 +1,8 @@
 import { initReadingQuiz } from './reading-quiz.js';
 import { parseCards } from './quiz-source.js';
+import { applyTheme, selectedTheme } from './themes.js';
+
+applyTheme(selectedTheme(new URLSearchParams(location.search))).catch(console.error);
 
 const form = document.querySelector('#quiz-input');
 const input = document.querySelector('#quiz-text');

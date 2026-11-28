@@ -5,20 +5,17 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { levels, selectKanji } from './kanji.js';
 import { themes } from '../public/themes.js';
-import { kanjiCard } from './cards.js';
+import { kanjiCard, loadStrokeData } from './cards.js';
 
 const quizDirectory = fileURLToPath(new URL('../../../datasets/japanese/kanji-word-quizzes/', import.meta.url));
 
 const assets = new Map([
   ['/fonts/KleeOne-SemiBold.ttf', ['fonts/KleeOne-SemiBold.ttf', 'font/ttf']],
   ['/fonts/OFL-KleeOne.txt', ['fonts/OFL-KleeOne.txt', 'text/plain']],
-  ['/poster', ['index.html', 'text/html']],
-  ['/custom-sheet', ['custom-sheet.html', 'text/html']],
+  ['/', ['index.html', 'text/html']],
   ['/kanji-word-quizz', ['kanji-word-quizz.html', 'text/html']],
   ['/kanji-word-quizz.js', ['kanji-word-quizz.js', 'text/javascript']],
   ['/kanji-word-quizz.css', ['kanji-word-quizz.css', 'text/css']],
-  ['/custom-sheet.js', ['custom-sheet.js', 'text/javascript']],
-  ['/custom-sheet-input.js', ['custom-sheet-input.js', 'text/javascript']],
   ['/training.js', ['training.js', 'text/javascript']],
   ['/training-layout.js', ['training-layout.js', 'text/javascript']],
   ['/reading-quiz.js', ['reading-quiz.js', 'text/javascript']],
@@ -31,7 +28,10 @@ const assets = new Map([
   ['/card.css', ['card.css', 'text/css']],
   ['/style.css', ['style.css', 'text/css']],
   ['/themes.js', ['themes.js', 'text/javascript']],
+  ['/themes/ukiyo-e-landscape.webp', ['themes/ukiyo-e-landscape.webp', 'image/webp']],
   ...themes.map(({ id }) => [`/themes/${id}.css`, [`themes/${id}.css`, 'text/css']]),
+  ...themes.filter(({ posterOrnament }) => posterOrnament).map(({ posterOrnament }) =>
+    [`/themes/${posterOrnament}`, [`themes/${posterOrnament}`, 'image/webp']]),
 ]);
 
 export function createApp(entries) {
@@ -68,6 +68,15 @@ export function createApp(entries) {
         if (!entry) return json(404, { error: 'Kanji not found' });
         return json(200, { data: await kanjiCard(entry) });
       }
+      if (url.pathname === '/api/v1/strokes') {
+        const characters = [...new Set(url.searchParams.get('characters') ?? '')];
+        if (!characters.length || characters.length > 250 || characters.some(character => !/^\p{Script=Han}$/u.test(character))) {
+          return json(400, { error: 'Supply up to 250 kanji in characters.' });
+        }
+        const { kanji, viewbox } = await loadStrokeData();
+        const data = Object.fromEntries(characters.filter(character => kanji[character]).map(character => [character, kanji[character]]));
+        return json(200, { data, viewbox });
+      }
       if (url.pathname === '/api/v1/levels') {
         return json(200, { data: levels.map(level => ({
           ...level, count: selectKanji(entries, level.id).length,
@@ -79,8 +88,8 @@ export function createApp(entries) {
         const data = selectKanji(entries, level);
         return json(200, { data, meta: { level, total: data.length } });
       }
-      if (url.pathname === '/') {
-        response.writeHead(302, { Location: `/poster${url.search}` });
+      if (url.pathname === '/poster') {
+        response.writeHead(302, { Location: `/${url.search}` });
         return response.end();
       }
       const asset = assets.get(url.pathname);

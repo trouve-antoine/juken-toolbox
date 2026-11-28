@@ -12,8 +12,7 @@
 <body>
   <header class="toolbar">
     <div class="brand"><span lang="ja">字</span><div><h1>Kanji poster</h1><p>A little practice, every day.</p></div>
-    <nav class="study-modes" aria-label="Study mode"><a id="character-mode" href="/poster" lang="ja">字</a><a id="word-mode" href="/poster?study=words" lang="ja">単語</a></nav></div>
-    <nav aria-label="Pages"><a href="/poster" aria-current="page">Poster</a> · <a href="/custom-sheet">Custom sheet</a></nav>
+    <nav class="study-modes" aria-label="Study mode"><a id="character-mode" href="/" lang="ja">字</a><a id="word-mode" href="/?study=words" lang="ja">単語</a></nav></div>
     <form method="get" id="poster-controls">
       <label id="view-control">View<select name="mode" id="mode"><option value="poster">Poster</option><option value="training">Training sheet</option><option value="quiz">Quiz</option></select></label>
       <label id="theme-control">Theme<select name="theme" id="theme"><option value="simple">Simple</option></select></label>
@@ -24,7 +23,7 @@
       <label id="level-control">Level<select name="level" id="level"><option value="e1">Elementary · year 1</option></select></label>
       <label id="columns-control"><span id="columns-label">Columns</span><input name="n" id="columns" type="number" min="2" max="10" value="6" required></label>
       <button type="button" id="print" aria-label="Print A4" title="Print A4" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z"/><path d="M17 11h1"/></svg></button>
-      <div id="selection-settings" hidden><div class="selection-field"><span class="selection-label" id="selection-label">Selection</span><div id="selection-count" role="status" aria-labelledby="selection-label"><span id="selected-count">0 kanji</span><span id="sheet-count">0 sheets</span></div></div></div>
+      <div id="selection-settings" hidden><div class="selection-field"><span class="selection-label" id="selection-label">Selection</span><div id="selection-count" role="status" aria-labelledby="selection-label"><span id="selected-count">0 kanji</span><span id="sheet-count">0 sheets</span></div></div><div id="training-layout-preview" role="img" hidden></div></div>
     </form>
   </header>
   <div class="reading-controls"><label class="checkbox-label"><input type="checkbox" name="showAll" id="show-all" value="1" form="poster-controls">Show all readings</label></div>

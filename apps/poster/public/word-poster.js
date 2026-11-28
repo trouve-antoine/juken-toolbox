@@ -1,10 +1,12 @@
 import { parseCards } from './quiz-source.js';
 import { initReadingQuiz } from './reading-quiz.js';
 import { tracingModel } from './training.js';
+import { addPosterOrnaments } from './themes.js';
+import { loadPosterStrokes, posterStrokeCredit, posterStrokeModel } from './stroke-diagram.js';
 
 const endpoint = '/api/v1/kanji-word-quizzes';
 const customTextKey = 'juken-custom-word-markdown';
-const wordsPerPage = 36;
+const posterColumns = 4;
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -13,25 +15,56 @@ function node(tag, className, text) {
   return element;
 }
 
-function renderSheets(pages, cards) {
-  const count = Math.ceil(cards.length / wordsPerPage);
+function renderWordTile(card, models) {
+  const tile = node('article', 'tile');
+  const diagrams = node('div', 'poster-word-models');
+  const columns = Math.min(card.characters.length, Math.max(4, Math.ceil(Math.sqrt(card.characters.length * 2))));
+  diagrams.style.setProperty('--word-model-columns', columns);
+  diagrams.append(...card.characters.map(character => posterStrokeModel(models, character)));
+  const reading = node('span', 'word-poster-reading', `【${card.sounds.join('')}】`);
+  const caption = node('div', 'readings word-poster-caption');
+  const [before, after] = card.sentence?.split('【　】') ?? ['', ''];
+  caption.append(before, reading, after);
+  tile.append(diagrams, caption);
+  return tile;
+}
+
+function paginateWordTiles(pages, tiles, rows) {
+  const wordsPerPage = posterColumns * rows;
+  const count = Math.ceil(tiles.length / wordsPerPage);
   pages.replaceChildren();
   for (let page = 0; page < count; page++) {
     const preview = node('div', 'sheet-preview');
     const sheet = node('section', 'sheet word-sheet');
     sheet.lang = 'ja';
+    sheet.style.setProperty('--columns', posterColumns);
+    sheet.style.setProperty('--rows', rows);
     const header = node('header', 'sheet-header');
     header.append(node('h2', '', '単語'), node('span', '', `${page + 1} / ${count}`));
     const grid = node('div', 'grid');
-    for (const card of cards.slice(page * wordsPerPage, (page + 1) * wordsPerPage)) {
-      const tile = node('article', 'tile');
-      tile.append(node('div', 'word-glyph', card.word), node('div', 'readings', card.sounds.join('')));
-      grid.append(tile);
-    }
-    sheet.append(header, grid);
+    grid.append(...tiles.slice(page * wordsPerPage, (page + 1) * wordsPerPage));
+    const footer = node('footer', 'sheet-footer');
+    footer.append(posterStrokeCredit());
+    sheet.append(header, grid, footer);
     preview.append(sheet);
     pages.append(preview);
   }
+}
+
+function renderSheets(pages, cards, theme, models) {
+  const tiles = cards.map(card => renderWordTile(card, models));
+  let rows = 9;
+  paginateWordTiles(pages, tiles, rows);
+  // Measure wrapped captions at sheet size so longer sentences get taller tiles.
+  while (rows > 1 && tiles.some(tile => {
+    const style = getComputedStyle(tile);
+    const contentHeight = [...tile.children].reduce((sum, child) => sum + child.offsetHeight, 0);
+    return contentHeight + parseFloat(style.rowGap) + parseFloat(style.paddingTop)
+      + parseFloat(style.paddingBottom) > tile.clientHeight;
+  })) {
+    paginateWordTiles(pages, tiles, --rows);
+  }
+  return addPosterOrnaments(pages, theme);
 }
 
 async function writingSheets(cards) {
@@ -73,7 +106,7 @@ async function writingSheets(cards) {
   return result;
 }
 
-export async function initWordPoster({ params, quiz, training, printDocument, pages, status, printButton }) {
+export async function initWordPoster({ params, theme, quiz, training, printDocument, pages, status, printButton }) {
   const file = document.querySelector('#word-file');
   const selection = document.querySelector('#selected-words');
   const list = document.querySelector('#word-cards');
@@ -123,12 +156,12 @@ export async function initWordPoster({ params, quiz, training, printDocument, pa
     printButton.disabled = !target.children.length;
   }
 
-  function display(entries, name, savedSelection) {
+  async function display(entries, name, savedSelection) {
     source = name;
     file.value = name;
     cards = entries;
     list.replaceChildren();
-    revision++;
+    const current = ++revision;
     target.replaceChildren();
     const url = new URL(location.href);
     if (source) url.searchParams.set('file', source);
@@ -147,10 +180,19 @@ export async function initWordPoster({ params, quiz, training, printDocument, pa
       return;
     }
     if (!training) {
-      renderSheets(pages, cards);
-      resize();
-      status.textContent = cards.length ? `${cards.length} words · ${pages.children.length} A4 pages` : status.textContent;
-      printButton.disabled = !cards.length;
+      if (!entries.length) return;
+      status.textContent = 'Loading stroke diagrams…';
+      try {
+        const models = await loadPosterStrokes(entries.flatMap(card => card.characters));
+        if (current !== revision) return;
+        await renderSheets(pages, entries, theme, models);
+        if (current !== revision) return;
+        resize();
+        status.textContent = `${entries.length} words · ${pages.children.length} A4 pages`;
+        printButton.disabled = false;
+      } catch (problem) {
+        if (current === revision) status.textContent = problem.message;
+      }
       return;
     }
     if (!showingCards) return;
@@ -188,7 +230,8 @@ export async function initWordPoster({ params, quiz, training, printDocument, pa
       document.documentElement.classList.add('training-print');
       pages.replaceChildren(await writingSheets(chosen));
     } else {
-      renderSheets(pages, entries);
+      const models = await loadPosterStrokes(entries.flatMap(card => card.characters));
+      await renderSheets(pages, entries, theme, models);
     }
     await document.fonts.ready;
     if (pages.children.length) requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
@@ -219,13 +262,13 @@ export async function initWordPoster({ params, quiz, training, printDocument, pa
   }
   document.querySelector('#cancel-word-edit').addEventListener('click', () => editor.close());
   editor.addEventListener('close', () => { file.value = source; });
-  document.querySelector('#word-editor-form').addEventListener('submit', event => {
+  document.querySelector('#word-editor-form').addEventListener('submit', async event => {
     event.preventDefault();
     try {
       const entries = parseCards(text.value);
       storage.setItem(customTextKey, text.value);
       editor.close();
-      display(entries, 'custom');
+      await display(entries, 'custom');
     } catch (problem) {
       error.textContent = problem.message;
       text.focus();
@@ -239,7 +282,7 @@ export async function initWordPoster({ params, quiz, training, printDocument, pa
   async function choose(name, savedSelection) {
     request?.abort();
     if (!name) {
-      display([], '');
+      await display([], '');
       return;
     }
     const controller = new AbortController();
@@ -247,7 +290,7 @@ export async function initWordPoster({ params, quiz, training, printDocument, pa
     status.textContent = 'Loading words…';
     try {
       const entries = await read(name, controller.signal);
-      if (!controller.signal.aborted) display(entries, name, savedSelection);
+      if (!controller.signal.aborted) await display(entries, name, savedSelection);
     } catch (problem) {
       if (controller.signal.aborted) return;
       file.value = source;

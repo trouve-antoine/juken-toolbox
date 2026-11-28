@@ -44,7 +44,7 @@ see the changes. This uses Node’s built-in watch mode (directory watching on
 macOS and Windows), with no extra dependencies. Stop it with Ctrl-C.
 
 
-Open http://127.0.0.1:3000/poster?n=6&level=e1. See the
+Open http://127.0.0.1:3000/?n=6&level=e1. See the
 [poster documentation](apps/poster/README.md).
 
 ## Checks and local dependencies
