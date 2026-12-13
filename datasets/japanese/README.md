@@ -3,9 +3,9 @@
 ## Stroke-order data
 
 `stokes.yaml` (filename as requested) is a separate, generated KanjiVG dataset:
-**2,136 characters / 22,366 strokes**, approximately 2.47 MB of UTF-8 YAML.
-It matches the exact character set in `kanji.yaml`, including 𠮟, and does not
-modify the educational kanji or vocabulary databases.
+**2,138 characters / 22,382 strokes**, approximately 2.48 MB of UTF-8 YAML.
+It covers every character in `kanji.yaml`, including 𠮟, plus two word quiz
+supplements used in 茶碗 and 色々.
 
 - `paths`: original SVG path strings, in stroke order; one item per stroke.
 - `labels`: corresponding stroke-number positions as `[x, y]` pairs.
