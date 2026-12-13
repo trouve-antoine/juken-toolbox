@@ -58,6 +58,10 @@
 .quiz-options {
   margin-inline-start: auto;
 }
+@media (max-width: 600px) {
+  #quiz .controls { justify-content: flex-start; }
+  .quiz-options { margin-inline-start: 0; }
+}
 .quiz-sections button {
   anchor-name: --quiz-section-button;
   display: inline-flex;
