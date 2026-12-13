@@ -279,7 +279,7 @@ nav a { color: var(--accent); font-size: 13px; }
 .word-practice-box.numbered-model .practice-glyph { color: #111; }
 
 .word-mode :is(#level-control, #columns-control, .reading-controls),
-.quiz-mode :is(#level-control, #word-file-control, #columns-control, .reading-controls, #print-hint) { display: none; }
+.quiz-mode :is(#level-control, #columns-control, .reading-controls, #print-hint) { display: none; }
 .word-mode #pages { padding-bottom: 24px; }
 #word-cards, .poster-quiz { max-width: 1084px; margin: 0 auto 24px; padding: 0 16px; }
 #word-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }

@@ -14,6 +14,9 @@ export function initReadingQuiz(quiz, { randomStart, fallbackTitle = 'Kanji word
   const previous = quiz.querySelector('#quiz-previous');
   const next = quiz.querySelector('#quiz-next');
   const randomNext = quiz.querySelector('#quiz-random-next');
+  const sectionPicker = quiz.querySelector('.quiz-sections');
+  const sectionButton = sectionPicker.querySelector('button');
+  const sectionMenu = sectionPicker.querySelector('[popover]');
   let cards = [];
   let history = [];
   let historyIndex = 0;
@@ -130,7 +133,7 @@ export function initReadingQuiz(quiz, { randomStart, fallbackTitle = 'Kanji word
   document.addEventListener('keydown', event => {
     if (quiz.hidden || !cards.length || event.defaultPrevented || event.isComposing ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-        event.target.closest?.('input, textarea, select, [contenteditable], dialog')) return;
+        event.target.closest?.('input, textarea, select, .quiz-sections, [contenteditable], dialog')) return;
 
     let action;
     if (/^[1-9]$/.test(event.key)) action = toggleCharacters[Number(event.key) - 1];
@@ -142,14 +145,49 @@ export function initReadingQuiz(quiz, { randomStart, fallbackTitle = 'Kanji word
     if (!event.repeat) action();
   });
 
-  return function start(entries, { focus = true } = {}) {
+  function startRound(entries) {
     cards = entries;
     quiz.hidden = !cards.length;
     if (!cards.length) return;
-    if (randomStart) randomNext.checked = randomStart.checked;
     history = [randomNext.checked ? randomCard() : 0];
     historyIndex = 0;
     showCard();
-    if (focus) focusTarget.focus();
+  }
+
+  const groupKey = ({ title, section }) => JSON.stringify([title, section]);
+  return function start(entries, { focus = true } = {}) {
+    const groups = new Map(entries.map(card => [groupKey(card), card]));
+    const selectedSections = new Set(groups.keys());
+    const checkboxes = new Map();
+    sectionMenu.hidePopover();
+    sectionPicker.hidden = !entries.some(card => card.section);
+    sectionMenu.replaceChildren();
+
+    function updateSectionControl() {
+      sectionButton.textContent = `Sections (${selectedSections.size}/${groups.size})`;
+      for (const [key, checkbox] of checkboxes) {
+        checkbox.disabled = selectedSections.size === 1 && selectedSections.has(key);
+      }
+    }
+
+    for (const [key, { title, section }] of groups) {
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = true;
+      label.append(checkbox, [title, section || 'No section'].filter(Boolean).join(' — '));
+      sectionMenu.append(label);
+      checkboxes.set(key, checkbox);
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) selectedSections.add(key);
+        else selectedSections.delete(key);
+        updateSectionControl();
+        startRound(entries.filter(card => selectedSections.has(groupKey(card))));
+      });
+    }
+    updateSectionControl();
+    if (randomStart) randomNext.checked = randomStart.checked;
+    startRound(entries);
+    if (focus && entries.length) focusTarget.focus();
   };
 }

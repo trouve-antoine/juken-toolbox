@@ -48,10 +48,18 @@
         <button type="button" id="quiz-answer">Answer</button>
       </div>
       <div class="controls">
-        <button type="button" id="quiz-previous">Previous</button>
-        <button type="button" id="quiz-next">Next</button>
-        <label class="random-option"><input type="checkbox" id="quiz-random-next" checked> Random</label>
-        <button type="button" id="quiz-edit">Edit text</button>
+        <div class="quiz-navigation">
+          <button type="button" id="quiz-previous">Previous</button>
+          <button type="button" id="quiz-next">Next</button>
+          <button type="button" id="quiz-edit">Edit text</button>
+        </div>
+        <div class="quiz-options">
+          <label class="random-option"><input type="checkbox" id="quiz-random-next" checked> Random</label>
+          <div class="quiz-sections" hidden>
+            <button type="button" popovertarget="quiz-section-menu">Sections</button>
+            <div id="quiz-section-menu" class="quiz-section-menu" popover role="group" aria-label="Quiz sections"></div>
+          </div>
+        </div>
       </div>
       <p class="credit">Stroke diagrams from <a href="https://kanjivg.tagaini.net/">KanjiVG</a> © Ulrich Apel · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p>
     </section>
