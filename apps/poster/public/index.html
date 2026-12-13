@@ -52,7 +52,7 @@
     <form id="word-editor-form">
       <h2 id="word-editor-title">Custom word list</h2>
       <label for="word-text">Markdown</label>
-      <p id="word-format">Use # for titles and ## for sections. Enter one word per line with a space before the readings and ・ between each kanji’s reading.</p>
+      <p id="word-format">Use # for titles and ## for sections. Enter one word per line, followed by a space and a reading for each kanji or kana group, separated by ・. For example, <span lang="ja">食べる　た・べる</span>.</p>
       <textarea id="word-text" rows="9" required aria-describedby="word-format" placeholder="# Word list&#10;&#10;農業　のう・ぎょう"></textarea>
       <p id="word-error" role="alert"></p>
       <div><button type="button" id="cancel-word-edit">Cancel</button> <button type="submit">Use text</button></div>

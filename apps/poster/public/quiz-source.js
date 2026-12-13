@@ -1,3 +1,5 @@
+const kanji = /^\p{Script=Han}$/u;
+
 export function parseCards(text) {
   let title = '';
   let section = '';
@@ -16,11 +18,26 @@ export function parseCards(text) {
       continue;
     }
     const [, word = '', reading = '', sentence] = /^(\S+)\s+([^\s・]+(?:\s*・\s*[^\s・]+)*)(?:\s+([^・\s].*))?$/.exec(line) ?? [];
-    const characters = [...word];
-    const sounds = reading.split(/\s*・\s*/);
-    if (!/^\p{Script=Han}+$/u.test(word) || sounds.length !== characters.length) {
-      throw new Error(`Line ${index + 1}: enter a kanji word followed by one reading per kanji, separated by ・.`);
+    const parts = word.match(/\p{Script=Han}|[\p{Script=Hiragana}\p{Script=Katakana}ー]+/gu) ?? [];
+    const readings = reading.split(/\s*・\s*/);
+    const characters = parts.filter(part => kanji.test(part));
+    if (!characters.length || parts.join('') !== word || readings.length !== parts.length ||
+        parts.some((part, i) => !kanji.test(part) && part !== readings[i])) {
+      throw new Error(`Line ${index + 1}: separate the readings for each kanji and kana group with ・ (e.g. 食べる　た・べる).`);
     }
+    // Keep one reveal per kanji while retaining the full spoken word.
+    const sounds = [];
+    let leadingKana = '';
+    parts.forEach((part, i) => {
+      if (kanji.test(part)) {
+        sounds.push(leadingKana + readings[i]);
+        leadingKana = '';
+      } else if (sounds.length) {
+        sounds[sounds.length - 1] += part;
+      } else {
+        leadingKana += part;
+      }
+    });
     if (sentence && sentence.split('【　】').length !== 2) {
       throw new Error(`Line ${index + 1}: use exactly one 【　】 in place of the word.`);
     }

@@ -18,9 +18,10 @@ function node(tag, className, text) {
 function renderWordTile(card, models) {
   const tile = node('article', 'tile');
   const diagrams = node('div', 'poster-word-models');
-  const columns = Math.min(card.characters.length, Math.max(4, Math.ceil(Math.sqrt(card.characters.length * 2))));
+  const glyphs = [...card.word];
+  const columns = Math.min(glyphs.length, Math.max(4, Math.ceil(Math.sqrt(glyphs.length * 2))));
   diagrams.style.setProperty('--word-model-columns', columns);
-  diagrams.append(...card.characters.map(character => posterStrokeModel(models, character)));
+  diagrams.append(...glyphs.map(character => posterStrokeModel(models, character)));
   const reading = node('span', 'word-poster-reading', `【${card.sounds.join('')}】`);
   const caption = node('div', 'readings word-poster-caption');
   const [before, after] = card.sentence?.split('【　】') ?? ['', ''];
